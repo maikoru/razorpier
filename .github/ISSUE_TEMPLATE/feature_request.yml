@@ -1,0 +1,21 @@
+name: Feature request
+description: A setting, file-kind support, or integration you would like to see
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do, and what stops you
+      description: >-
+        Concrete before abstract: a snippet that formats wrong for your taste or is skipped,
+        plus what you expected. Razorpier is opinionated on purpose — the argument for an
+        option is a real file it currently mishandles or refuses, not a preference.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+      description: preserveContent/preserveClasses, razorpier-ignore, .razorpierignore, other formatters
+    validations:
+      required: false

@@ -1,0 +1,7 @@
+blank_issues_enabled: true
+contact_links:
+  - name: C# layout questions
+    url: https://github.com/belav/csharpier/issues
+    about: >-
+      C# inside @code blocks is formatted by CSharpier itself; propose changes to that
+      layout upstream — Razorpier delegates on purpose.

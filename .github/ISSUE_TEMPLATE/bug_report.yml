@@ -1,0 +1,55 @@
+name: Bug report
+description: A file that breaks, skips wrongly, or formats to different output
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        If a formatted file renders differently than the input, that is the most severe
+        class of bug here — say so in the title and include the smallest sample you can find.
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The .razor or .cshtml content (a minimal repro beats a whole component)
+      render: razor
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs actual output
+      description: What format/check did (error code, skipped, or the wrong output) and what it should have done
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Razorpier and .NET SDK version
+      description: e.g. razorpier 0.2.2 / dotnet 10.0.404 (dotnet --version in the project directory)
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Configuration
+      description: >-
+        .razorpierrc contents, editorconfig settings, --verify-compile, MSBuild properties —
+        anything non-default. "none" if plain defaults.
+    validations:
+      required: true
+  - type: checkboxes
+    id: kind
+    attributes:
+      label: File kind and usage
+      options:
+        - label: ".razor (Blazor component)"
+          required: false
+        - label: ".cshtml (MVC / Razor Pages)"
+          required: false
+        - label: CLI
+          required: false
+        - label: MSBuild package
+          required: false
+        - label: Library (Razorpier.Core)
+          required: false
