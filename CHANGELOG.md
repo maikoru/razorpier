@@ -8,6 +8,8 @@ migration note in its section.
 
 ## [Unreleased]
 
+## [0.1.0-preview.1] - 2026-12-23
+
 ### Added
 
 - **`razorpier-ignore-file`**: a `@* razorpier-ignore-file *@` or `<!-- razorpier-ignore-file -->` comment anywhere in
