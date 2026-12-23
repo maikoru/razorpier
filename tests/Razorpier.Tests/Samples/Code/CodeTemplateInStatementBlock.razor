@@ -1,0 +1,16 @@
+@{
+    RenderFragment item = @<button class="flex
+                                   gap-3">Don't</button>;
+}
+<div>@item</div>
+@switch (kind)
+{
+    case 1:
+        RenderFragment label = @<span title="it's">Don't</span>;
+        @label
+        break;
+}
+
+@code {
+    int kind;
+}

@@ -1,0 +1,7 @@
+@code {
+  RenderFragment F => @<p>x</p> // c
+ ;
+  RenderFragment G => @<p>y</p>// c
+;
+  void N() { RenderFragment f = @<p>y</p> /* c */ ; }
+}

@@ -1,0 +1,17 @@
+@switch (State)
+{
+  case Status.Loading:
+   <p>Don't refresh</p>
+   break;
+  case Status.A: case Status.B when x > (y ? 1 : 2):
+  {
+     <em>@x</em>
+     break;
+  }
+  default:
+  @if (Done)
+  {
+    <p>Done</p>
+  }
+  break;
+}

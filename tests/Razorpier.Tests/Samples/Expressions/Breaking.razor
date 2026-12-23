@@ -1,0 +1,7 @@
+<Grid Items="@(Orders.Where(o => o.IsOpen).OrderBy(o => o.Date).ThenBy(o => o.Customer.Name).Select(o => o.Total).ToList())" />
+
+<p>
+    @(SomeVeryLongMethodName(firstArgumentValue, secondArgumentValue, thirdArgumentValue, fourthArgument))
+</p>
+
+@((RenderFragment)(builder => { builder.AddContent(0, "x"); }))

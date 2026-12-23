@@ -1,0 +1,16 @@
+@{
+    if (x)
+        return;
+}
+@{
+    if (a)
+        b();
+    else
+        c();
+}
+@foreach (var item in items)
+{
+    if (item == null)
+        continue;
+    <p>@item</p>
+}

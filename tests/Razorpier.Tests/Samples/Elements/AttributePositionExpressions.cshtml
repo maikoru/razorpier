@@ -1,0 +1,13 @@
+<table>
+    <tr>
+        <td @Html.Attr(a, b)>x</td>
+        <td @Html.Attr(m => m.Name, "x   y") class="c">y</td>
+    </tr>
+</table>
+<select>
+    <option @Model.SelectedAttr(x, "y") value="1">One</option>
+    <option @Model.Items[i, j]?.Attr(k) value="2">Two</option>
+</select>
+<p @x.y>t</p>
+<p @await Foo(a, b)>t</p>
+<input @(isChecked ? "checked" : "") @Html.Disabled(a, b) />

@@ -1,0 +1,21 @@
+@using Microsoft.AspNetCore.Components.Web
+@switch (n)
+{
+    case 1:
+    {
+        <div>
+            <button class="btn btn-primary" @onclick="@(() => Clicked(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, ccccccccccccccc))" title="t">x</button>
+        </div>
+    }
+        break;
+    case 2:
+    {
+        <p title="a
+b">x</p>
+    }
+        break;
+}
+@code {
+    int n;
+    void Clicked(int a, int b, int c) { }
+}

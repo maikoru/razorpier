@@ -1,0 +1,6 @@
+@{ var hide = true; var m = false; var download = (object)null; }
+<button class="b" @if (hide) { <text> disabled="disabled" </text> } data-x="y">Go</button>
+<input id="start-date-control" name="start-date-control" type="text" class="datepicker" value="@(hide ? "a" : null)" @if(m){<text>readonly</text>}/>
+<input type="checkbox" name="cbUseDownloadURL" id="cbUseDownloadURL"
+       @if (download != null && hide) { <text> checked="checked" </text> } />
+<p @foreach (var c in new[] { "a", "b" }) { <text>data-@c="1" </text> }>t</p>

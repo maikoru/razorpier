@@ -1,0 +1,11 @@
+<p>@F</p>
+<ul>@G("one")</ul>
+
+@code {
+private int   count=0;
+    RenderFragment  F=>@<p>It's @count</p>;
+        RenderFragment<string> G =>item=>@<li class="item">@item</li>;
+    RenderFragment T  =>   @<text>Hello @count</text>;
+    string S = "@<b>not a template</b>" ;
+    private void Increment(){count++;}
+}

@@ -1,0 +1,21 @@
+@Footer
+@Row(1)
+
+@code {
+    private RenderFragment Footer = @<footer class="border-t border-gray-200 bg-white px-6 py-4 text-sm text-gray-500" id="site-footer" role="contentinfo">
+    <div class="mx-auto max-w-7xl"><span>Delta</span>
+            <a href="/privacy">Privacy</a>
+        </div>
+    </footer>;
+
+    private RenderFragment<int> Row = item => @<tr>
+                                                 <td>@item</td>
+                                               </tr>;
+
+    private void Render(RenderTreeBuilder builder)
+    {
+        builder.AddContent(0, @<p class="note">
+              Hello
+           </p>);
+    }
+}

@@ -1,0 +1,14 @@
+<table>@Row</table>
+@Cell
+
+@code {
+    RenderFragment Row => @<tr>
+        <td>One</td>
+        <td>Two</td>
+    </tr>;
+    RenderFragment Cell => @<td>
+        Three
+    </td>
+    ;
+    private int x = 1;
+}

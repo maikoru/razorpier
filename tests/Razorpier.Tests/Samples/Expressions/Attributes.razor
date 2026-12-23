@@ -1,0 +1,8 @@
+<div class="btn @(IsOpen?"open":"closed")"></div>
+<p title="@(a+b)">@(await  LoadAsync())</p>
+<input value=@(Count+1) />
+<button @onclick="()=>Count++">Add</button>
+<button @onclick="async e=>await SaveAsync(e)">Save</button>
+<InputText @bind-Value="Model.Name" @bind-Value:after="Save" />
+<input @bind="Date" @bind:format="yyyy-MM-dd" />
+<MyComp Title="a+b" Value="@Foo(a,b)" />
