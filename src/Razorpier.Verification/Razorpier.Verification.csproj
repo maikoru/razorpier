@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(TargetNetVersions)</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <Description>Checks Razorpier's output with the Razor compiler from the installed .NET SDK.</Description>
+    <!--
+      Compiled against the Razor compiler of the SDK that builds Razorpier; at run time the Razor compiler of the
+      installed SDK is loaded instead (see SdkRazorCompiler), so the assemblies are not copied to the output.
+    -->
+    <RazorCompilerDirectory>$(MSBuildSDKsPath)\Microsoft.NET.Sdk.Razor\source-generators\</RazorCompilerDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Razorpier.Core\Razorpier.Core.csproj" />
+    <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler">
+      <HintPath>$(RazorCompilerDirectory)Microsoft.CodeAnalysis.Razor.Compiler.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.AspNetCore.Razor.Utilities.Shared">
+      <HintPath>$(RazorCompilerDirectory)Microsoft.AspNetCore.Razor.Utilities.Shared.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Razorpier.Oracle.Tests" />
+    <InternalsVisibleTo Include="Razorpier.Tests" />
+  </ItemGroup>
+</Project>
