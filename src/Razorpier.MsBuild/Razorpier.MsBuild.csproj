@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Single TFM on purpose: this package carries no build output, only the
+         targets files and the bundled CLI. The CLI publishes for net10.0 with
+         RollForward=Major (set on Razorpier.Cli), so it also starts where only a
+         newer runtime is installed; tests/msbuild/verify.ps1 asserts the packed
+         runtimeconfig carries it. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Razorpier.MsBuild</PackageId>
+    <Description>Runs Razorpier on .razor and .cshtml files during build: formats locally, checks in CI.</Description>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- The root props enable symbol packages, but this package carries no assembly
+         (only targets files and the bundled CLI), so there is nothing to symbolize:
+         packing a content-free snupkg would fail NU5017. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <RazorpierCliPublishDir>$(MSBuildProjectDirectory)/obj/cli-publish/</RazorpierCliPublishDir>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);RazorpierAddCliToPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive/**" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildMultiTargeting/**" Pack="true" PackagePath="buildMultiTargeting/" />
+  </ItemGroup>
+
+  <!--
+    No ProjectReference to the CLI: that would add it as a NuGet dependency.
+    The CLI is published and copied into tools/cli/ while packing.
+  -->
+  <Target Name="RazorpierAddCliToPackage">
+    <!-- Start from an empty folder so files from earlier publishes are never packed. -->
+    <RemoveDir Directories="$(RazorpierCliPublishDir)" />
+    <MSBuild
+      Projects="../Razorpier.Cli/Razorpier.Cli.csproj"
+      Targets="Restore;Publish"
+      Properties="Configuration=$(Configuration);TargetFramework=net10.0;PublishDir=$(RazorpierCliPublishDir);UseAppHost=false;DebugType=none;SatelliteResourceLanguages=en"
+    />
+    <ItemGroup>
+      <TfmSpecificPackageFile
+        Include="$(RazorpierCliPublishDir)**/*"
+        PackagePath="tools/cli/%(RecursiveDir)%(Filename)%(Extension)"
+      />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,75 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      RazorpierFormatOnBuild=false: local builds check instead of formatting, and report unformatted files and formatter
+      errors as warnings. An explicit RazorpierCommand and CI builds are unaffected.
+    -->
+    <_RazorpierWarnOnly>false</_RazorpierWarnOnly>
+    <_RazorpierWarnOnly
+      Condition="'$(RazorpierCommand)' == '' and '$(ContinuousIntegrationBuild)' != 'true' and '$(RazorpierFormatOnBuild)' == 'false'"
+      >true</_RazorpierWarnOnly>
+    <RazorpierCommand
+      Condition="'$(RazorpierCommand)' == '' and '$(ContinuousIntegrationBuild)' == 'true'"
+      >check</RazorpierCommand>
+    <RazorpierCommand Condition="'$(RazorpierCommand)' == '' and '$(_RazorpierWarnOnly)' == 'true'"
+      >check</RazorpierCommand>
+    <RazorpierCommand Condition="'$(RazorpierCommand)' == ''">format</RazorpierCommand>
+    <RazorpierCliPath>$(MSBuildThisFileDirectory)../tools/cli/Razorpier.Cli.dll</RazorpierCliPath>
+    <RazorpierDotnetPath Condition="'$(RazorpierDotnetPath)' == ''"
+      >$(DOTNET_HOST_PATH)</RazorpierDotnetPath>
+    <RazorpierDotnetPath Condition="'$(RazorpierDotnetPath)' == ''">dotnet</RazorpierDotnetPath>
+    <!-- Local format builds report formatter errors as warnings; CI check builds fail on them. -->
+    <_RazorpierExtraArgs
+      Condition="'$(RazorpierCommand)' == 'format' or '$(_RazorpierWarnOnly)' == 'true'"
+      >--errors-as-warnings</_RazorpierExtraArgs>
+  </PropertyGroup>
+
+  <!--
+    Razorpier runs exactly once per project build:
+      - single-target project: before CoreCompile;
+      - `dotnet build -f <tfm>` on a multi-target project: that is a plain inner build (no outer build), so also before CoreCompile;
+      - multi-target project built normally: in the outer build, before DispatchToInnerBuilds. The outer build marks the
+        inner builds it dispatches (see _RazorpierMarkInnerBuilds) and those skip it.
+    The marker holds the project's own path rather than `true`: global properties flow into referenced projects, and a
+    referenced project must not mistake itself for a dispatched inner build. Skipped in design-time builds.
+  -->
+  <Target
+    Name="_RazorpierMarkInnerBuilds"
+    AfterTargets="_ComputeTargetFrameworkItems"
+    Condition="'$(IsCrossTargetingBuild)' == 'true'"
+  >
+    <ItemGroup>
+      <_InnerBuildProjects
+        Update="@(_InnerBuildProjects)"
+        AdditionalProperties="%(AdditionalProperties);_RazorpierDispatchedBy=$(MSBuildProjectFullPath)"
+      />
+    </ItemGroup>
+  </Target>
+
+  <Target
+    Name="Razorpier"
+    BeforeTargets="CoreCompile;DispatchToInnerBuilds"
+    Condition="'$(RazorpierEnabled)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(_RazorpierDispatchedBy)' != '$(MSBuildProjectFullPath)'"
+  >
+    <ItemGroup>
+      <_RazorpierFile
+        Include="@(Content);@(None)"
+        Condition="'%(Extension)' == '.razor' or '%(Extension)' == '.cshtml'"
+      />
+      <!-- The outer build of a multi-target project has no default items. -->
+      <_RazorpierFile
+        Condition="'$(IsCrossTargetingBuild)' == 'true'"
+        Include="$(MSBuildProjectDirectory)/**/*.razor;$(MSBuildProjectDirectory)/**/*.cshtml"
+        Exclude="$(MSBuildProjectDirectory)/**/bin/**;$(MSBuildProjectDirectory)/**/obj/**;$(MSBuildProjectDirectory)/**/node_modules/**"
+      />
+    </ItemGroup>
+    <Exec
+      Condition="'@(_RazorpierFile)' != ''"
+      Command="&quot;$(RazorpierDotnetPath)&quot; exec &quot;$(RazorpierCliPath)&quot; $(RazorpierCommand) &quot;$(MSBuildProjectDirectory)&quot; --log-level $(RazorpierLogLevel) $(_RazorpierExtraArgs)"
+      StdOutEncoding="utf-8"
+      StdErrEncoding="utf-8"
+      IgnoreExitCode="$(_RazorpierWarnOnly)"
+      ContinueOnError="$(_RazorpierWarnOnly)"
+    />
+  </Target>
+</Project>

@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <RazorpierEnabled Condition="'$(RazorpierEnabled)' == ''">true</RazorpierEnabled>
+    <RazorpierFormatOnBuild Condition="'$(RazorpierFormatOnBuild)' == ''"
+      >true</RazorpierFormatOnBuild>
+    <RazorpierLogLevel Condition="'$(RazorpierLogLevel)' == ''">Warning</RazorpierLogLevel>
+  </PropertyGroup>
+</Project>
