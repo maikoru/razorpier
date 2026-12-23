@@ -1,0 +1,80 @@
+using System.CommandLine;
+using System.Text;
+using Razorpier.Cli;
+
+var root = new RootCommand("Razorpier: an opinionated formatter for .razor and .cshtml files.");
+root.Subcommands.Add(CreateCommand("format", "Format files in place.", check: false));
+root.Subcommands.Add(
+    CreateCommand("check", "Check that files are formatted without changing them.", check: true)
+);
+return await root.Parse(args).InvokeAsync();
+
+static Command CreateCommand(string name, string description, bool check)
+{
+    var paths = new Argument<string[]>("paths")
+    {
+        Arity = ArgumentArity.ZeroOrMore,
+        Description = "Files or directories to process. Defaults to the current directory.",
+    };
+    var configPath = new Option<string?>("--config-path")
+    {
+        Description = "Use this configuration file instead of searching for one.",
+    };
+    var logLevel = new Option<LogLevel>("--log-level")
+    {
+        Description = "Error, Warning, Information or Debug.",
+        DefaultValueFactory = _ => LogLevel.Information,
+    };
+    var errorsAsWarnings = new Option<bool>("--errors-as-warnings")
+    {
+        Description =
+            "Report parse, I/O and configuration errors as warnings and do not fail because of them.",
+    };
+    var verifyCompile = new Option<bool>("--verify-compile")
+    {
+        Description =
+            "Also compile each changed file before and after formatting with the Razor compiler of the installed .NET SDK, and leave it unchanged (RZP0007) if the generated code differs.",
+    };
+    var stdinPath = new Option<string?>("--stdin-path")
+    {
+        Description =
+            "Read code from stdin and write the result to stdout. The path selects configuration and file kind.",
+    };
+
+    var command = new Command(name, description);
+    command.Arguments.Add(paths);
+    command.Options.Add(configPath);
+    command.Options.Add(logLevel);
+    command.Options.Add(errorsAsWarnings);
+    command.Options.Add(verifyCompile);
+    if (!check)
+    {
+        command.Options.Add(stdinPath);
+    }
+
+    command.SetAction(
+        async (parseResult, cancellationToken) =>
+        {
+            using var stdin = Console.OpenStandardInput();
+            using var stdout = Console.OpenStandardOutput();
+            using var stderr = new StreamWriter(
+                Console.OpenStandardError(),
+                new UTF8Encoding(false)
+            )
+            {
+                AutoFlush = true,
+            };
+            var runner = new FormatRunner(stdin, stdout, stderr, parseResult.GetValue(logLevel));
+            var request = new FormatRequest(
+                parseResult.GetValue(paths) ?? [],
+                check,
+                parseResult.GetValue(configPath),
+                check ? null : parseResult.GetValue(stdinPath),
+                parseResult.GetValue(errorsAsWarnings),
+                parseResult.GetValue(verifyCompile)
+            );
+            return await runner.RunAsync(request, cancellationToken);
+        }
+    );
+    return command;
+}
