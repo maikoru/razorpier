@@ -65,9 +65,40 @@ function Test-VersionHeading($v) {
 
 function Reset-Changelog { git checkout -- CHANGELOG.md 2>$null | Out-Null }
 
-# Moves the non-empty [Unreleased] body under a dated version heading.
-# Returns $false when CHANGELOG.md has no [Unreleased] heading or it is empty.
-function Move-UnreleasedChangelog($v, $today) {
+# Copies the latest preview section for the same version train. Preview retries
+# (0.1.0-preview.1 -> 0.1.0-preview.2) and stable promotion after previews have
+# no new [Unreleased] entries, but their release notes should still carry the
+# changes already listed under the preceding preview.
+function Get-PreviousPreviewChangelog($v) {
+    $base = $v -replace '-preview\.\d+$', ''
+    $previewTag = git tag --list "v$base-preview.*" --sort=-v:refname | Select-Object -First 1
+    if (-not $previewTag) { return $null }
+
+    $prevVersion = $previewTag.Substring(1)
+    $escaped = [regex]::Escape($prevVersion)
+    $lines = Get-Content CHANGELOG.md
+    $index = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match "^## \[$escaped\]") { $index = $i; break }
+    }
+    if ($index -lt 0) { return $null }
+
+    $end = $lines.Count - 1
+    for ($i = $index + 1; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^## ') { $end = $i - 1; break }
+    }
+    if ($index + 1 -gt $end) { return $null }
+
+    $body = $lines[($index + 1)..$end]
+    if (($body | Where-Object { $_.Trim() -ne '' -and $_ -notmatch '^_' }).Count -eq 0) {
+        return $null
+    }
+    return ,$body
+}
+
+# Moves the non-empty [Unreleased] body under a dated version heading, or
+# carries forward the previous preview body when [Unreleased] is empty.
+function Move-UnreleasedChangelog($v, $today, $fallbackBody) {
     $lines = Get-Content CHANGELOG.md
     $unreleasedHeader = $lines | Where-Object { $_ -match '^## \[Unreleased\]' } | Select-Object -First 1
     if (-not $unreleasedHeader) { return $false }
@@ -78,11 +109,19 @@ function Move-UnreleasedChangelog($v, $today) {
     for ($i = $unreleasedIndex + 1; $i -lt $lines.Count; $i++) {
         if ($lines[$i] -match '^## ') { $unreleasedEndIndex = $i - 1; break }
     }
-    if ($unreleasedIndex + 1 -gt $unreleasedEndIndex) { return $false }
 
-    $body = $lines[($unreleasedIndex + 1)..$unreleasedEndIndex]
-    if (($body | Where-Object { $_.Trim() -ne '' -and $_ -notmatch '^_' }).Count -eq 0) {
-        return $false
+    $body = @()
+    if ($unreleasedIndex + 1 -le $unreleasedEndIndex) {
+        $body = @($lines[($unreleasedIndex + 1)..$unreleasedEndIndex])
+    }
+    $hasBody = @($body | Where-Object { $_.Trim() -ne '' -and $_ -notmatch '^_' }).Count -gt 0
+    if (-not $hasBody) {
+        if ($fallbackBody -and @($fallbackBody).Count -gt 0) {
+            $body = @($fallbackBody)
+        }
+        else {
+            return $false
+        }
     }
 
     $new = @()
@@ -250,12 +289,13 @@ $today = Get-Date -Format 'yyyy-MM-dd'
 $changelogMoved = $false
 
 if (-not (Test-VersionHeading $v)) {
-    $changelogMoved = Move-UnreleasedChangelog $v $today
+    $fallbackBody = Get-PreviousPreviewChangelog $v
+    $changelogMoved = Move-UnreleasedChangelog $v $today $fallbackBody
     if (-not $changelogMoved) {
         if ($mode -eq 'Start') {
-            Die "Add entries under [Unreleased] in CHANGELOG.md first; it is empty."
+            Die "Add entries under [Unreleased] in CHANGELOG.md first; it is empty and no previous preview section exists to carry forward."
         }
-        Die "CHANGELOG.md has no '## [$v]' section and no non-empty [Unreleased] entries to move. Add a changelog section for this release."
+        Die "CHANGELOG.md has no '## [$v]' section, no non-empty [Unreleased] entries and no previous preview section to carry forward."
     }
     Info "Diff:"
     git --no-pager diff --stat CHANGELOG.md
