@@ -1,0 +1,32 @@
+# Normalize line endings across all platforms.
+# Text files are stored as LF in the repository and checked out as LF, so a
+# formatter run or a CI check sees the same bytes on every machine, whatever
+# core.autocrlf a contributor has. The explicit source lines below matter for
+# the test goldens: this repository's own inputs and expected outputs are
+# whitespace-significant and must never be converted on checkout.
+* text=auto eol=lf
+
+# Source / config — always LF.
+*.cs        text eol=lf
+*.razor     text eol=lf
+*.cshtml    text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+*.props     text eol=lf
+*.targets   text eol=lf
+*.csproj    text eol=lf
+*.slnx      text eol=lf
+*.yml       text eol=lf
+*.editorconfig text eol=lf
+
+# Binary assets — never touched. None are committed today; pinning the common
+# set here means adding one later only needs a line in this file.
+*.png       binary
+*.jpg       binary
+*.gif       binary
+*.ico       binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.otf       binary
+*.pdf       binary

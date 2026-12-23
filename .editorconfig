@@ -1,0 +1,149 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,targets,csproj,slnx,xml}]
+indent_size = 2
+
+# Markdown hard-wraps are meaningful; do not strip trailing spaces there.
+[*.md]
+trim_trailing_whitespace = false
+
+# ---------------------------------------------------------------------------
+# House style, promoted to error. The codebase follows these 100% today, so a
+# failure means a new file drifted, not that cleanup is owed. (Enforced by
+# EnforceCodeStyleInBuild in Directory.Build.props.)
+# ---------------------------------------------------------------------------
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:error
+csharp_prefer_braces = true:error
+dotnet_style_require_accessibility_modifiers = always:error
+dotnet_sort_system_directives_first = true
+
+# ---------------------------------------------------------------------------
+# Analyzer severities (packages declared in Directory.Build.props).
+# Policy: a rule is silenced only with a stated reason; rules that earn their
+# keep stay enforced, and code findings are fixed rather than suppressed.
+# ---------------------------------------------------------------------------
+[*.cs]
+
+# Files hold one concept, not one type: Doc.cs carries the Doc tree, printer
+# pieces carry their node kinds. A filename per nested type would fragment the
+# parser and printer by syntax instead of by concept.
+dotnet_diagnostic.MA0048.severity = none
+
+# Splitting follows testability, not length: an exhaustive printer/parser
+# method beats helpers split to satisfy a line budget.
+dotnet_diagnostic.MA0051.severity = none
+
+# The scanner advances and rewinds its loop cursor on purpose (lookahead,
+# quoted values, optional end tags). The stop condition is part of the grammar.
+dotnet_diagnostic.S127.severity = none
+
+# Parser hot loops stay explicit index loops: LINQ enumerators allocate and
+# hide the cursor arithmetic the Razor grammar depends on.
+dotnet_diagnostic.S3267.severity = none
+
+# The printer expresses whitespace/tag-kind dispatch as tables of conditions;
+# nested ternaries mirror the rule tables more faithfully than statements do.
+dotnet_diagnostic.S3358.severity = none
+
+# Razorpier is a local tool: its regular expressions run on the user's own
+# files, inside the user's own build, with patterns from the user's own
+# configuration. A pathological pattern costs that one user a slow build.
+# Revisit if the engine is ever embedded in a shared service.
+dotnet_diagnostic.MA0009.severity = none
+dotnet_diagnostic.S6444.severity = none
+
+# Parse and format errors stay internal: the public surface is the result and
+# diagnostic types, so callers cannot catch this exception.
+dotnet_diagnostic.S3871.severity = none
+
+# Verification must reach non-public members of the SDK's Razor compiler (it
+# loads the installed SDK's own assemblies), so the bypass is deliberate.
+dotnet_diagnostic.S3011.severity = none
+
+# `private abstract record Piece;` and friends are sum-type roots: empty is
+# what a base that only constrains its cases looks like.
+dotnet_diagnostic.S2094.severity = none
+
+# The string ==/!= operators are ordinal and culture-invariant by definition,
+# so all 55+ findings here (parser keyword dispatch, identifier comparisons)
+# are already correct; wrapping each in string.Equals(..., Ordinal) would add
+# noise without changing behavior. The bug-prone family — string methods
+# without an explicit comparer — stays enforced via MA0002 and MA0074.
+dotnet_diagnostic.MA0006.severity = none
+
+[src/Razorpier.Cli/**.cs]
+
+# A console host has no SynchronizationContext to resume on: every await
+# already continues on the thread pool, so ConfigureAwait(false) is noise.
+dotnet_diagnostic.MA0004.severity = none
+
+[src/Razorpier.Cli/Configuration/CSharpierConfigReader.cs]
+
+# These DTOs are deserialized by YamlDotNet: the setters are used by the
+# deserializer, not by calling code, and the property names mirror the
+# .csharpierrc keys they read, including names that shadow the parser's members.
+dotnet_diagnostic.S1144.severity = none
+dotnet_diagnostic.S3218.severity = none
+
+[src/Razorpier.Verification/WhitespaceBoundaries*.cs]
+
+# The sets here hold C# identifiers and Razor-generated code fragments, which
+# the language guarantees are ordinal; the default comparers match, and the
+# switch arms' collection-expression shapes are more readable than
+# ToHashSet(StringComparer.Ordinal) rewrites.
+dotnet_diagnostic.MA0002.severity = none
+
+[src/Razorpier.Verification/WhitespaceBoundaries.TagHelperUnits.cs]
+
+# Comments in this file quote the exact token shape Razor emits; those
+# fragments are the contract this matcher enforces, not leftover code.
+dotnet_diagnostic.S125.severity = none
+
+[src/Razorpier.Verification/RazorCompiler.cs]
+
+# The override's parameter must keep a name distinct from the field `path`
+# it compares against (in-memory items serve one file under test); adopting
+# the base's name would shadow the field and make the guard always true.
+dotnet_diagnostic.S927.severity = none
+
+[src/Razorpier.Verification/EmittedCode.cs]
+
+# The capture group feeds the "$1" substitution in EmittedCode.Collapse; it is
+# used, but the analyzer cannot see through the Replace template.
+dotnet_diagnostic.MA0023.severity = none
+
+[bench/**/*.cs]
+
+# Benchmarks interpolate ASCII loop counters into generated HTML and parse
+# argv integers; culture never differs for those digits.
+dotnet_diagnostic.MA0011.severity = none
+
+# Split(DirectorySeparatorChar, AltDirectorySeparatorChar) binds to the params
+# overload on purpose: a path splits at either separator. The "review this"
+# caution has nothing to review here, and array- or stack-alloc forms are
+# what the other rules then flag.
+dotnet_diagnostic.S3220.severity = none
+
+[tests/**/*.cs]
+
+# Test code runs without a SynchronizationContext worth preserving, test
+# methods keep their async shape for uniformity with the ones that await, and
+# goldens are small local files where sync reads keep assertions readable.
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.AsyncFixer01.severity = none
+dotnet_diagnostic.AsyncFixer02.severity = none
+dotnet_diagnostic.S6966.severity = none
+
+# Distinctly named regression tests document distinct failures (each maps to
+# one bug report); sharing a one-line body across them is intentional.
+dotnet_diagnostic.S4144.severity = none
+

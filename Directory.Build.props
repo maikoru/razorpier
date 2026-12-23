@@ -1,0 +1,76 @@
+<Project>
+  <PropertyGroup>
+    <!-- The .NET versions the library, tool and tests target: Razor projects run on
+         both SDK 10 and SDK 11, and Razorpier's compile check needs an SDK of the
+         runtime's major version (see SdkRazorCompiler), so the library and tool
+         target both TFMs. Debug trims to net10.0 for fast local builds; Release
+         and CI build and test both. -->
+    <TargetNetVersions>net10.0;net11.0</TargetNetVersions>
+    <TargetNetVersions Condition="'$(Configuration)' == 'Debug'">net10.0</TargetNetVersions>
+
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+
+    <!-- A fresh analyzer or style warning stops the build: findings are fixed in
+         code or triaged into .editorconfig with a reason; warnings never leak out. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- IDE style rules in .editorconfig gate the build as well as the editor.
+         Severities there stay at :suggestion unless an explicit
+         dotnet_diagnostic.IDExxxx promotes them; the ones promoted to error mark
+         conventions the codebase already follows 100%, so a failure means a new
+         file drifted rather than cleanup being owed. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Version comes from the latest git tag (v1.0.0 -> 1.0.0) via MinVer
+         (referenced below); there is no version number in the project files.
+         Untagged commits build as 0.0.0-alpha.0.N and are never published. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+
+    <Authors>Razorpier contributors</Authors>
+    <Copyright>Copyright (c) 2026 Maikoru contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Maikoru/Razorpier</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Maikoru/Razorpier</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+
+    <!-- Source Link (built into the SDK): links symbols to the exact commit on GitHub. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'"
+      >true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Formatting">
+    <!-- CSharpier owns layout; it runs on build in Release and CI. Debug skips
+         the check so local builds stay fast, and files format from the editor or
+         `dotnet csharpier format .` instead. The width is pinned in
+         .csharpierrc.json. -->
+    <CSharpier_Bypass Condition="'$(CSharpier_Bypass)' == '' and '$(Configuration)' != 'Release'"
+      >true</CSharpier_Bypass>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build-time only: MinVer sets Version from git tags for every project, and
+         CSharpier.MsBuild is the format gate. PrivateAssets keeps both out of the
+         published packages' dependencies. -->
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+    <PackageReference Include="CSharpier.MsBuild" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Analyzers">
+    <!-- Each package below reported findings in this codebase when adopted;
+         severities are triaged in .editorconfig with a reason per rule.
+         PrivateAssets="all" keeps analyzers out of the published packages'
+         dependencies. Roslynator.CodeFixes is deliberately absent: IDE-only
+         fixers, zero build signal. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="AsyncFixer" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
