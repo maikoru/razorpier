@@ -1,0 +1,54 @@
+{
+  "name": "razorpier",
+  "displayName": "Razorpier",
+  "description": "Format .razor and .cshtml files with Razorpier.",
+  "version": "0.1.0",
+  "publisher": "razorpier",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Formatters"
+  ],
+  "activationEvents": [
+    "onLanguage:razor",
+    "onLanguage:aspnetcorerazor",
+    "workspaceContains:**/*.razor",
+    "workspaceContains:**/*.cshtml"
+  ],
+  "main": "./out/src/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Razorpier",
+      "properties": {
+        "razorpier.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "razorpier"
+          ],
+          "markdownDescription": "Command that runs the Razorpier CLI, as the program followed by its arguments. Use `[\"dotnet\", \"razorpier\"]` for a local tool from a tool manifest, or an absolute path to the executable."
+        },
+        "razorpier.timeoutSeconds": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "description": "How long to wait for Razorpier before giving up on formatting a file."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test \"out/test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.90.0",
+    "typescript": "5.9.3"
+  }
+}
