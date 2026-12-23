@@ -1,0 +1,49 @@
+# Pull-request tier. Runs the same steps as ./verify.ps1 (format gate, Release
+# build, unit tests), so every review check is one local command. Oracle,
+# MSBuild end-to-end, VS Code and corpus checks live in ci-full.yml on pushes
+# to main, release/** and hotfix/**. Feature-branch pushes trigger nothing by design.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build and unit tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # MinVer reads tags and commit counts; a shallow clone would silently
+          # version the build as 0.0.0-alpha.0.0.
+          fetch-depth: 0
+
+      # The compile-check tests need an SDK matching the runtime's major version.
+      # Install both so these tests run here instead of reporting as skipped (the
+      # skip exists for local machines without both SDKs).
+      - name: Set up .NET 10 SDK (compile-check tier)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Razorpier.slnx -c Release
+
+      - name: Unit tests
+        run: dotnet test --project tests/Razorpier.Tests -c Release --no-build

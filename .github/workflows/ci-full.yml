@@ -1,0 +1,198 @@
+# Full CI tier: every suite on main, release/** and hotfix/** branches, plus manual
+# dispatch. Release tags run build/test/pack/publish in release.yml. Pull requests
+# use ci.yml, which matches ./verify.ps1; the heavier checks live here so reviews
+# stay fast. Feature-branch pushes trigger nothing. Each test job installs both
+# .NET SDK majors: the unit compile-check tests need one matching the runtime and
+# report as skipped without it, so having both means no test passes by being
+# skipped. The oracle tier tests the SDK that built it (copy-local) and runs
+# everywhere.
+name: CI (full)
+
+on:
+  push:
+    branches: [main, 'release/**', 'hotfix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # MinVer reads tags and commit counts.
+
+      - name: Set up .NET 10 SDK (compile-check tier)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Razorpier.slnx -c Release
+
+      - name: Unit tests
+        run: dotnet test --project tests/Razorpier.Tests -c Release --no-build
+
+      - name: Razor compiler oracle tests
+        run: dotnet test --project tests/Razorpier.Oracle.Tests -c Release --no-build
+
+      - name: MSBuild package end-to-end
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/msbuild/verify.ps1
+
+  # The extension is a shipped surface but not part of the .NET verify loop: it runs here
+  # (full tier), not in ci.yml, so PR checks stay one PowerShell command locally.
+  vscode:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - name: Build CLI
+        working-directory: .
+        run: dotnet build src/Razorpier.Cli -c Release
+
+      - run: npm ci
+
+      - name: Test (fake CLI and real CLI)
+        env:
+          RAZORPIER_CLI: ${{ github.workspace }}/src/Razorpier.Cli/bin/Release/net10.0/Razorpier.Cli
+        run: npm test
+
+  # Formats real-world Razor code at pinned commits. Each file must format idempotently,
+  # and the Razor compiler must generate equivalent code before and after formatting.
+  corpus:
+    name: Corpus (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: eShopOnWeb
+            repository: dotnet-architecture/eShopOnWeb
+            ref: 4da8212117e87d808d4bbc7da6286fd2147ce606
+          - name: OrchardCore
+            repository: OrchardCMS/OrchardCore
+            ref: 92db4a837ddad07f4b35179df59ac78375017860
+          - name: MudBlazor
+            repository: MudBlazor/MudBlazor
+            ref: 707dfcda949be1ab773a59797399480973b0a72f
+          - name: eShop
+            repository: dotnet/eShop
+            ref: 913acea66708a59595351174cee9b29f37179d29
+          - name: nopCommerce
+            repository: nopSolutions/nopCommerce
+            ref: aeb686282007ed774b362e3cdff34b7c233f8933
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check out ${{ matrix.name }} (Razor files only)
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: corpus/${{ matrix.name }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.razor
+            *.cshtml
+
+      - name: Set up .NET 10 SDK (compile-check tier)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Razorpier.slnx -c Release
+
+      - name: Format corpus (idempotence)
+        env:
+          RAZORPIER_CORPUS: ${{ github.workspace }}/corpus/${{ matrix.name }}
+        run: dotnet test --project tests/Razorpier.Tests -c Release --no-build
+
+      - name: Razor compiler equivalence
+        env:
+          RAZORPIER_CORPUS: ${{ github.workspace }}/corpus/${{ matrix.name }}
+        run: dotnet test --project tests/Razorpier.Oracle.Tests -c Release --no-build
+
+      # Informational: shared runners are too noisy to fail on timings.
+      - name: Throughput
+        run: >-
+          dotnet bench/Razorpier.Benchmarks/bin/Release/net10.0/Razorpier.Benchmarks.dll
+          corpus "$GITHUB_WORKSPACE/corpus/${{ matrix.name }}" --passes 3 --summary "$GITHUB_STEP_SUMMARY"
+
+  # Formats the files that the ASP.NET Core project templates generate, through the CLI as well.
+  templates:
+    name: Corpus (project templates)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET 10 SDK (compile-check tier)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Razorpier.slnx -c Release
+
+      - name: Generate template projects
+        run: |
+          dotnet new blazor -o "$RUNNER_TEMP/templates/blazor"
+          dotnet new mvc -o "$RUNNER_TEMP/templates/mvc"
+          dotnet new webapp -o "$RUNNER_TEMP/templates/pages"
+
+      - name: Format corpus (idempotence)
+        run: RAZORPIER_CORPUS="$RUNNER_TEMP/templates" dotnet test --project tests/Razorpier.Tests -c Release --no-build
+
+      - name: Razor compiler equivalence
+        run: RAZORPIER_CORPUS="$RUNNER_TEMP/templates" dotnet test --project tests/Razorpier.Oracle.Tests -c Release --no-build
+
+      - name: CLI format, then check
+        run: |
+          cli=src/Razorpier.Cli/bin/Release/net10.0/Razorpier.Cli
+          "$cli" format "$RUNNER_TEMP/templates"
+          "$cli" check "$RUNNER_TEMP/templates"
