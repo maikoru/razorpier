@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Razorpier.Core/Razorpier.Core.csproj" />
+    <Project Path="src/Razorpier.Cli/Razorpier.Cli.csproj" />
+    <Project Path="src/Razorpier.Verification/Razorpier.Verification.csproj" />
+    <Project Path="src/Razorpier.MsBuild/Razorpier.MsBuild.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Razorpier.Tests/Razorpier.Tests.csproj" />
+    <Project Path="tests/Razorpier.Oracle.Tests/Razorpier.Oracle.Tests.csproj" />
+  </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Razorpier.Benchmarks/Razorpier.Benchmarks.csproj" />
+  </Folder>
+</Solution>
