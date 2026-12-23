@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(TargetNetVersions)</TargetFrameworks>
+    <PackageId>Razorpier.Core</PackageId>
+    <Description>Opinionated formatter for Razor (.razor and .cshtml) files.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CSharpier.Core" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Razorpier.Tests" />
+  </ItemGroup>
+</Project>
