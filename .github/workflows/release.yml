@@ -32,12 +32,9 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-
-      - name: Restore
-        run: dotnet restore Razorpier.slnx
-
+          
       - name: Build
-        run: dotnet build Razorpier.slnx -c Release --no-restore
+        run: dotnet build Razorpier.slnx -c Release
 
       - name: Unit tests
         run: dotnet test --project tests/Razorpier.Tests -c Release --no-build
