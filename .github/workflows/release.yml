@@ -1,0 +1,124 @@
+name: Release
+
+# Triggered by release.ps1 pushing a v* tag; nothing here runs on a plain push.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write # NuGet trusted publishing (OIDC): no long-lived API key.
+
+jobs:
+  release:
+    # Set up this environment in repo Settings -> Environments and add required
+    # reviewers so publishing waits for human approval after the tag push.
+    environment: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # MinVer reads tags and commit counts; notes read the previous tag.
+
+      # The unit suite's compile-check tests need an SDK with each runtime's major
+      # version; both are installed so the pre-publish gate never passes through
+      # the local-machine skip guard.
+      - name: Set up .NET 10 SDK (compile-check tier)
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up .NET SDK (global.json)
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Razorpier.slnx
+
+      - name: Build
+        run: dotnet build Razorpier.slnx -c Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test --project tests/Razorpier.Tests -c Release --no-build
+
+      - name: Razor compiler oracle tests
+        run: dotnet test --project tests/Razorpier.Oracle.Tests -c Release --no-build
+
+      # Packed one at a time: solution-level parallel pack races dependent inner
+      # builds over shared obj/bin state (observed during this repo's development).
+      - name: Pack
+        run: |
+          dotnet pack src/Razorpier.Core -c Release --no-build -o artifacts
+          dotnet pack src/Razorpier.Cli -c Release --no-build -o artifacts
+          dotnet pack src/Razorpier.MsBuild -c Release --no-build -o artifacts
+
+      - name: Guard the MinVer contract
+        shell: pwsh
+        run: |
+          # Untagged/fallback builds (0.0.0-alpha.0.N) must never be published; a tag
+          # MinVer cannot read (a hand-made tag like v-foo) produces exactly that, and
+          # release.ps1's own guards do not apply to a direct tag push.
+          $fallback = Get-ChildItem artifacts -Filter '*0.0.0-alpha.0.*.nupkg'
+          if ($fallback) {
+            throw "MinVer fell back to 0.0.0-alpha.0.N — '${{ github.ref_name }}' is not a vX.Y.Z[-preview.N] release tag: $($fallback.Name -join ', ')"
+          }
+
+      - name: Assemble release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Body = the curated CHANGELOG section for this tag (the announcement:
+          # overview, breaking-change story, migration notes are written there by
+          # release.ps1's author before tagging) plus the automatic sections:
+          # What's Changed, Full Changelog and Contributors. This runs before
+          # publishing so a missing section aborts the release; nothing is
+          # published half-way.
+          $tag = '${{ github.ref_name }}'
+          $version = $tag.TrimStart('v')
+          $changelog = git show "${tag}:CHANGELOG.md" | Out-String
+          $pattern = "(?m)^## \[$([regex]::Escape($version))\].*?\r?\n(.*?)(?=^## \[|\z)"
+          $section = [regex]::Match($changelog, $pattern, 'Singleline').Groups[1].Value.Trim()
+          if (-not $section) { throw "CHANGELOG.md on $tag has no '## [$version]' section; write the release entry before tagging (release.ps1 does it)." }
+
+          $prev = git describe --tags --abbrev=0 "$tag^" 2>$null
+          $whatChanged = ''
+          $contributors = ''
+          if ($prev -and $prev -ne $tag) {
+            $range = "$prev...$tag"
+            $commits = gh api "repos/${{ github.repository }}/compare/$range" --jq '.commits[] | "- [`\(.sha[0:7])`] \(.commit.message | split("\n")[0]) (@\(.author.login // "unknown"))"'
+            if ($LASTEXITCODE -ne 0) { throw "gh api (commit list) failed with $LASTEXITCODE" }
+            $authors = gh api "repos/${{ github.repository }}/compare/$range" --jq '[.commits[].author.login // empty] | map(select(. != "renovate[bot]" and . != "dependabot[bot]")) | unique | map("@" + .) | join(" ")'
+            if ($LASTEXITCODE -ne 0) { throw "gh api (authors) failed with $LASTEXITCODE" }
+            $bots = gh api "repos/${{ github.repository }}/compare/$range" --jq '[.commits[].author.login // empty] | map(select(. == "renovate[bot]" or . == "dependabot[bot]")) | unique | length'
+            if ($LASTEXITCODE -ne 0) { throw "gh api (bots) failed with $LASTEXITCODE" }
+            $whatChanged = "`n## What's Changed`n$($commits -join "`n")`n`n**Full Changelog**: https://github.com/${{ github.repository }}/compare/$range"
+            if ($authors)  { $contributors = "`n## Contributors`nThanks to $authors." }
+            if ([int]$bots -gt 0) { $contributors += "`n`nAutomated services that contributed: renovate/dependabot." }
+          }
+
+          $header = if ($version -like '*-preview.*') { "Pre-release $tag" } else { "$tag" }
+          "# $header`n`n$section$whatChanged$contributors" | Set-Content release-notes.md -Encoding utf8
+          Get-Content release-notes.md | Select-Object -First 40
+
+      - name: Get NuGet token
+        id: nugettoken
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_ACCOUNT }}
+
+      - name: Push packages
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ steps.nugettoken.outputs.token }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Push symbols
+        run: dotnet nuget push "artifacts/*.snupkg" --api-key ${{ steps.nugettoken.outputs.token }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Create GitHub release
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $extra = if ($tag -like '*-preview.*') { @('--prerelease') } else { @() }
+          gh release create $tag --verify-tag --title $tag -F release-notes.md $extra artifacts/*.nupkg
+        env:
+          GH_TOKEN: ${{ github.token }}
