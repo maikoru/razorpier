@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(TargetNetVersions)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!--
+      This project depends on the internal layout of the installed .NET SDK: the Razor compiler assemblies are
+      referenced from Sdks\Microsoft.NET.Sdk.Razor\source-generators\. A newer SDK's Razor compiler may need a newer
+      Microsoft.CodeAnalysis.CSharp than the one pinned in Directory.Packages.props.
+    -->
+    <RazorCompilerDirectory>$(MSBuildSDKsPath)\Microsoft.NET.Sdk.Razor\source-generators\</RazorCompilerDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Razorpier.Core\Razorpier.Core.csproj" />
+    <ProjectReference Include="..\..\src\Razorpier.Verification\Razorpier.Verification.csproj" />
+    <!--
+      Copy-local is deliberately ON here, unlike Razorpier.Verification: the oracle tier
+      compares compilations made by the SDK that built this assembly (its types are linked
+      directly), while the Verification layer loaded into a CLI/test host resolves the SDK
+      matching the runtime's major version at run time. The net10.0 test row therefore
+      re-checks the same compiler on the older runtime, not a second SDK.
+    -->
+    <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler">
+      <HintPath>$(RazorCompilerDirectory)Microsoft.CodeAnalysis.Razor.Compiler.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.AspNetCore.Razor.Utilities.Shared">
+      <HintPath>$(RazorCompilerDirectory)Microsoft.AspNetCore.Razor.Utilities.Shared.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None
+      Include="..\Razorpier.Tests\Samples\**\*"
+      Link="Samples\%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+  </ItemGroup>
+</Project>
