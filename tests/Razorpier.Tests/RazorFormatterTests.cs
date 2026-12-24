@@ -1081,6 +1081,30 @@ public class RazorFormatterTests
     }
 
     [Test]
+    public async Task Long_implicit_expression_breaks_at_csharpier_line_breaks()
+    {
+        const string input =
+            "<p>@Foo(argumentOneValue, argumentTwoValue, argumentThreeValue, argumentFourValue, argumentFiveValue, argumentSixValue)</p>\n";
+        var result = RazorFormatter.Format(input);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Code).Contains("@Foo(\n");
+        await Assert.That(result.Code).Contains("argumentOneValue,");
+        var second = RazorFormatter.Format(result.Code);
+        await Assert.That(second.Errors).IsEmpty();
+        await Assert.That(second.Code).IsEqualTo(result.Code);
+    }
+
+    [Test]
+    public async Task Long_implicit_expression_without_delimiters_stays_on_one_line()
+    {
+        const string input =
+            "<p>@Model.FirstProperty.SecondProperty.ThirdProperty.FourthProperty.FifthProperty.SixthProperty.SeventhProperty</p>\n";
+        var result = RazorFormatter.Format(input);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Code).IsEqualTo(input);
+    }
+
+    [Test]
     public async Task With_default_options_element_bind_is_formatted()
     {
         var result = RazorFormatter.Format("<input @bind=\"Items[i+1]\" />\n");

@@ -45,7 +45,7 @@ are left unchanged and reported with `RZP0001`, so an unsupported file costs you
 - **C# expressions in markup:** explicit expressions `@(...)` (in text and in attribute values) and the values of
   C#-only directive attributes (`@onclick` and other `@on...` events, `@bind`, `@bind-Value`, `@bind-Value:after`,
   `@key`, `@ref`, `@attributes`, `@rendermode`) are formatted by CSharpier: on one line when they fit, otherwise with
-  CSharpier's line breaks. Implicit expressions (`@Foo(a,b)` → `@Foo(a, b)`) get CSharpier's spacing on one line when Razor would still read them the same way (never in unquoted attribute values); component parameters without `@`
+  CSharpier's line breaks. Implicit expressions (`@Foo(a,b)` → `@Foo(a, b)`) get CSharpier's spacing on one line when Razor would still read them the same way (never in unquoted attribute values), and break at CSharpier's line breaks when every break stays inside balanced delimiters so Razor still scans the whole expression; component parameters without `@`
   (`Title="a+b"` may be a string) and string-valued modifiers such as `@bind:format` are kept exactly as written. Directive attribute values are formatted in `.razor` files only. `@on...` events and `@bind...` on HTML elements need
   `Microsoft.AspNetCore.Components.Web`: the CLI and MSBuild package look for an `@using Microsoft.AspNetCore.Components.Web`
   directive anywhere in the file (Razor honours it wherever it sits, also inside an element or `@if`) or in an
@@ -304,7 +304,7 @@ written, even when Razorpier cannot parse it. To skip files without touching the
 
 ## Known limitations (v1)
 
-- Implicit expressions are never broken across lines, component parameters without `@` are not reformatted, and expressions containing a
+- Component parameters without `@` are not reformatted, and expressions containing a
   multi-line token (such as a verbatim string spanning lines) are kept as written (see [Compatibility](#compatibility)).
 - `@if` and friends in markup must use braces (Razor requires them there too); brace-less forms are supported inside code blocks only.
 - Nesting deeper than 256 levels of elements or code blocks is reported as an error and the file is left unchanged.

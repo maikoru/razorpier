@@ -13,6 +13,8 @@ migration note in its section.
 - Markup templates inside `@{ }`, control-flow and `@switch` bodies are formatted like templates in
   `@code`/`@functions`: C# statement spacing is formatted, templates are laid out with markup rules, and templates are
   put back verbatim when the verifier or placeholder rules cannot prove equivalence.
+- Implicit expressions (`@Foo(a, b)`) now break across lines at CSharpier's line breaks when balanced delimiters keep
+  Razor scanning the same expression; forms that would end at a top-level newline stay on one line.
 - Clarified the `.razor` attribute-position control-flow limitation: Razor components treat that text as literal
   markup rather than conditional attributes, so such ambiguous start tags remain `RZP0001` and the file is left
   unchanged.

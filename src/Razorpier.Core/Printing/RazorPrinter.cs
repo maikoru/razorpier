@@ -614,22 +614,40 @@ internal sealed partial class RazorPrinter
     }
 
     /// <summary>
-    /// An implicit expression: CSharpier's one-line form when Razor would still scan it as the same expression,
-    /// otherwise the code as written. Implicit expressions never break.
+    /// An implicit expression: CSharpier's line breaks when Razor would still scan the result as the same expression,
+    /// otherwise the code as written. A break is only accepted when the scanner still consumes the whole candidate,
+    /// so a top-level newline in a member chain falls back to one line.
     /// </summary>
     private Doc PrintImplicitExpression(string code)
     {
         var original = "@" + code;
-        var flat = _csharp.FormatExpression(code)?.Flat;
-        if (flat is null)
+        var layout = _csharp.FormatExpression(code);
+        if (layout?.Flat is not { } flat)
         {
             return D.Text(original);
         }
 
         var candidate = "@" + flat;
-        return CSharpScanner.ScanImplicitExpression(candidate, 0) == candidate.Length
-            ? D.Text(candidate)
-            : D.Text(original);
+        if (CSharpScanner.ScanImplicitExpression(candidate, 0) != candidate.Length)
+        {
+            return D.Text(original);
+        }
+
+        return new ConditionalDoc(new TextDoc(candidate), remaining =>
+        {
+            var lines = layout.Broken(remaining);
+            if (lines.Count == 0)
+            {
+                return D.Text(original);
+            }
+
+            var broken = lines.ToList();
+            broken[0] = "@" + broken[0];
+            var text = string.Join("\n", broken);
+            return CSharpScanner.ScanImplicitExpression(text, 0) == text.Length
+                ? Lines(broken)
+                : D.Text(original);
+        });
     }
 
     private Doc PrintExplicitExpression(string code) =>
