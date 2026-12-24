@@ -59,8 +59,7 @@ migration note in its section.
   printed as written.
 - **`@code` blocks with markup templates are formatted.** `RenderFragment F => @<p>x</p>;` and
   `RenderFragment<T> G => item => @<li>@item</li>;` no longer keep the whole block as written: the C# around them is
-  formatted by CSharpier and each template is put back verbatim (and compared verbatim by the verifier). Lines after
-  the first of a multi-line template keep their original column.
+  formatted by CSharpier and each template is laid out like markup (and compared as markup by the verifier).
 - **Multi-line switch labels are indented:** continuation lines (`case Foo f` / `when f.X > 0:`) are trimmed and
   indented one level deeper than the label instead of keeping their original column.
 - **`RZP0006`:** formatted output that fails verification is reported with its own code (a Razorpier bug, please
@@ -96,7 +95,6 @@ migration note in its section.
   contains `</` or `<!` or ends with `<`, and `asp-items="Html.GetEnumSelectList<T>()"` (or `(typeof(T))`) is
   admitted as a whole property value; other uses of `Html` and `Url` as non-string tag helper property values stay
   excluded.
-
 - **`preserveContent` setting.** `.razorpierrc` (JSON or YAML) takes an array of element names whose content is kept
   exactly as written, in `.razor` and `.cshtml` files, for tag helpers and components that read their child content
   (`{ "preserveContent": ["admin-list"] }`); the verifier compares that content exactly. Names are case-insensitive;
@@ -211,11 +209,10 @@ migration note in its section.
 ### Tested on real applications
 
 Running on eShopOnWeb, eShop, OrchardCore, MudBlazor and nopCommerce (5,127 `.razor` and `.cshtml` files, 19 of
-them UTF-16): every file parses and formats
-idempotently, and the Razor-compiler check reports one remaining difference, whitespace that the check cannot prove
-harmless (OrchardCore `NotificationsAdminList.cshtml`). OrchardCore `RegistrationPending.cshtml` and eShopOnWeb
-`Views/Manage/_Layout.cshtml` no longer differ now that the leading newline and the trailing blank line of a file are
-kept.
+them UTF-16): every file parses and formats idempotently, and the Razor-compiler check reports no differences.
+OrchardCore `RegistrationPending.cshtml` and eShopOnWeb `Views/Manage/_Layout.cshtml` no longer differ now that the
+leading newline and the trailing blank line of a file are kept.
+
 ## [0.1.0-preview.2] - 2026-12-23
 
 ### Added
@@ -254,8 +251,7 @@ kept.
   printed as written.
 - **`@code` blocks with markup templates are formatted.** `RenderFragment F => @<p>x</p>;` and
   `RenderFragment<T> G => item => @<li>@item</li>;` no longer keep the whole block as written: the C# around them is
-  formatted by CSharpier and each template is put back verbatim (and compared verbatim by the verifier). Lines after
-  the first of a multi-line template keep their original column.
+  formatted by CSharpier and each template is laid out like markup (and compared as markup by the verifier).
 - **Multi-line switch labels are indented:** continuation lines (`case Foo f` / `when f.X > 0:`) are trimmed and
   indented one level deeper than the label instead of keeping their original column.
 - **`RZP0006`:** formatted output that fails verification is reported with its own code (a Razorpier bug, please
@@ -291,7 +287,6 @@ kept.
   contains `</` or `<!` or ends with `<`, and `asp-items="Html.GetEnumSelectList<T>()"` (or `(typeof(T))`) is
   admitted as a whole property value; other uses of `Html` and `Url` as non-string tag helper property values stay
   excluded.
-
 - **`preserveContent` setting.** `.razorpierrc` (JSON or YAML) takes an array of element names whose content is kept
   exactly as written, in `.razor` and `.cshtml` files, for tag helpers and components that read their child content
   (`{ "preserveContent": ["admin-list"] }`); the verifier compares that content exactly. Names are case-insensitive;
@@ -406,11 +401,10 @@ kept.
 ### Tested on real applications
 
 Running on eShopOnWeb, eShop, OrchardCore, MudBlazor and nopCommerce (5,127 `.razor` and `.cshtml` files, 19 of
-them UTF-16): every file parses and formats
-idempotently, and the Razor-compiler check reports one remaining difference, whitespace that the check cannot prove
-harmless (OrchardCore `NotificationsAdminList.cshtml`). OrchardCore `RegistrationPending.cshtml` and eShopOnWeb
-`Views/Manage/_Layout.cshtml` no longer differ now that the leading newline and the trailing blank line of a file are
-kept.
+them UTF-16): every file parses and formats idempotently, and the Razor-compiler check reports no differences.
+OrchardCore `RegistrationPending.cshtml` and eShopOnWeb `Views/Manage/_Layout.cshtml` no longer differ now that the
+leading newline and the trailing blank line of a file are kept.
+
 ## [0.1.0-preview.1] - 2026-12-23
 
 ### Added
@@ -449,8 +443,7 @@ kept.
   printed as written.
 - **`@code` blocks with markup templates are formatted.** `RenderFragment F => @<p>x</p>;` and
   `RenderFragment<T> G => item => @<li>@item</li>;` no longer keep the whole block as written: the C# around them is
-  formatted by CSharpier and each template is put back verbatim (and compared verbatim by the verifier). Lines after
-  the first of a multi-line template keep their original column.
+  formatted by CSharpier and each template is laid out like markup (and compared as markup by the verifier).
 - **Multi-line switch labels are indented:** continuation lines (`case Foo f` / `when f.X > 0:`) are trimmed and
   indented one level deeper than the label instead of keeping their original column.
 - **`RZP0006`:** formatted output that fails verification is reported with its own code (a Razorpier bug, please
@@ -486,7 +479,6 @@ kept.
   contains `</` or `<!` or ends with `<`, and `asp-items="Html.GetEnumSelectList<T>()"` (or `(typeof(T))`) is
   admitted as a whole property value; other uses of `Html` and `Url` as non-string tag helper property values stay
   excluded.
-
 - **`preserveContent` setting.** `.razorpierrc` (JSON or YAML) takes an array of element names whose content is kept
   exactly as written, in `.razor` and `.cshtml` files, for tag helpers and components that read their child content
   (`{ "preserveContent": ["admin-list"] }`); the verifier compares that content exactly. Names are case-insensitive;
@@ -601,8 +593,6 @@ kept.
 ### Tested on real applications
 
 Running on eShopOnWeb, eShop, OrchardCore, MudBlazor and nopCommerce (5,127 `.razor` and `.cshtml` files, 19 of
-them UTF-16): every file parses and formats
-idempotently, and the Razor-compiler check reports one remaining difference, whitespace that the check cannot prove
-harmless (OrchardCore `NotificationsAdminList.cshtml`). OrchardCore `RegistrationPending.cshtml` and eShopOnWeb
-`Views/Manage/_Layout.cshtml` no longer differ now that the leading newline and the trailing blank line of a file are
-kept.
+them UTF-16): every file parses and formats idempotently, and the Razor-compiler check reports no differences.
+OrchardCore `RegistrationPending.cshtml` and eShopOnWeb `Views/Manage/_Layout.cshtml` no longer differ now that the
+leading newline and the trailing blank line of a file are kept.

@@ -6,8 +6,7 @@
 | ------- | --------- |
 | 0.x (current) | ✓ |
 
-Only the latest release receives fixes. Pre-release builds (untagged commits,
-`0.0.0-alpha.*`) are best-effort.
+Only the latest release receives fixes. Untagged builds (for example `0.0.0-alpha.*`) are best-effort.
 
 ## Reporting a vulnerability
 

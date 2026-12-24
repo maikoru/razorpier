@@ -5,7 +5,8 @@ Razorpier uses or is derived from the following projects.
 ## CSharpier
 
 - https://github.com/belav/csharpier — MIT License, Copyright (c) Bela VanderVoort.
-- Razorpier depends on the `CSharpier.Core` package to format C# regions.
+- Razorpier depends on the `CSharpier.Core` package to format C# regions and uses `CSharpier.MsBuild` for its
+  build-time format check.
 - Razorpier's Doc IR and DocPrinter (`src/Razorpier.Core/Docs`) are modeled on CSharpier's DocPrinter.
 
 ## Prettier
@@ -15,4 +16,4 @@ Razorpier uses or is derived from the following projects.
 
 ## Packages
 
-- Microsoft.CodeAnalysis.CSharp (MIT), System.CommandLine (MIT), YamlDotNet (MIT), Ignore (MIT), TUnit (MIT).
+- Microsoft.CodeAnalysis.CSharp (MIT), System.CommandLine (MIT), YamlDotNet (MIT), Ignore (MIT), TUnit (MIT), BenchmarkDotNet (MIT).

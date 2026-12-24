@@ -17,11 +17,13 @@ by CSharpier itself.
 The comparison is structural: it checks Razorpier's own parse of the file, not the output of the Razor compiler.
 
 For a second, independent check, turn on the compile check with `--verify-compile` or `"verifyCompile": true` in
-`.razorpierrc`. Each changed file is then compiled before and after formatting with the Razor compiler of the installed
-.NET SDK, and the generated code must render the same: markup literals are compared with whitespace normalised the way
-HTML renders it (exactly inside `pre`, `textarea` and the like), every other C# token exactly, ignoring only
-indentation, `#line` mappings, Blazor sequence numbers and source offsets. If it differs, or the check cannot run, the
-file is left unchanged and `RZP0007` is reported. Notes:
+`.razorpierrc`. Use it for high-confidence runs such as unfamiliar codebases or releases; it is off by default because
+it needs a matching .NET SDK and is slower. Each changed file is then compiled before and after formatting with the
+Razor compiler of the installed .NET SDK, and the generated code must render the same: markup literals are compared
+with whitespace normalised the way HTML renders it (exactly inside `pre`, `textarea`, `listing`, `xmp` and the like),
+C# tokens are compared exactly, and differences Razor itself makes irrelevant are ignored (see
+[Development](#development)). If it differs, or the check cannot run, the file is left unchanged and `RZP0007` is
+reported. Notes:
 
 - It needs a .NET SDK with the runtime's major version (the one `dotnet --version` selects in the current directory,
   so `global.json` is honoured; otherwise the newest installed one).
@@ -164,7 +166,7 @@ also runs it once.
 
 ## Configuration
 
-`.razorpierrc` (JSON or YAML), `.razorpierrc.json` or `.razorpierrc.yaml`, nearest to the file wins:
+The nearest file wins: `.razorpierrc` (JSON or YAML), `.razorpierrc.json`, `.razorpierrc.yaml` or `.razorpierrc.yml`:
 
 ```json
 { "printWidth": 100, "useTabs": false, "indentSize": 4, "endOfLine": "auto" }
@@ -215,32 +217,37 @@ including the MSBuild package; see [Safety](#safety). Library users can plug in 
 
 Without a `.razorpierrc`, `.editorconfig` is used (`max_line_length`, `indent_style`, `indent_size`, `tab_width`, `end_of_line`). An `.editorconfig` section whose glob is invalid is ignored.
 
-C# blocks (`@code`, `@functions`, `@{ }`) wrap at the width CSharpier would use for a .cs file next to the Razor
-file, so they match the project's .cs files. As in CSharpier (checked against CSharpier 1.3):
+C# blocks (`@code`, `@functions`, `@{ }` and control-flow bodies) wrap at the width CSharpier would use for a .cs file
+next to the Razor file, so they match the project's .cs files. As in CSharpier (checked against CSharpier 1.3):
 
-- the nearest `.csharpierrc`, `.csharpierrc.json` or `.csharpierrc.yaml` wins, even over a closer `.editorconfig`.
-  The last entry of its `overrides` whose `files` match the .cs file sets the width (100 when that entry has no
-  `printWidth`); without a match, its top-level `printWidth`;
+- the nearest `.csharpierrc`, `.csharpierrc.json`, `.csharpierrc.yaml` or `.csharpierrc.yml` wins, even over a closer
+  `.editorconfig`. The last entry of its `overrides` whose `files` match the .cs file sets the width (100 when that
+  entry has no `printWidth`); without a match, its top-level `printWidth`;
 - without one, the `max_line_length` that `.editorconfig` sets for the .cs file (so `[*.cs]` sections apply).
 
 When neither sets a width, C# blocks use the Razorpier width. C# expressions in markup
 lines (`@(...)`, attribute values) keep the Razorpier width of the line they are on. A `.csharpierrc` that cannot be
 read is reported as `RZP0004`. Library users set `RazorFormatterOptions.CSharpWidth`.
-Defaults match CSharpier: width 100, 4 spaces, line endings detected from the file. The options are the same four CSharpier
-has, so one setting can serve both tools.
+Defaults match CSharpier: width 100, 4 spaces, line endings detected from the file. To use one width for both tools,
+set `printWidth` in `.razorpierrc` (or, without one, `max_line_length` in `.editorconfig`) to the same width CSharpier
+uses; C# blocks already resolve CSharpier's width from `.csharpierrc` and its `overrides`.
 
 ## Style
 
-- Start tags that fit stay on one line; otherwise each attribute goes on its own line.
+- Start tags that fit stay on one line; otherwise each attribute goes on its own line. Print width is a target, not a hard
+  limit: long string literals, identifiers and attribute values can exceed it.
+- When a component (or other whitespace-sensitive element) start tag breaks, its child content stays glued to `>`,
+  because a newline there would render as whitespace.
 - Line breaks you put between elements are kept (at most one blank line); text wraps at the print width.
 - Directives stay in their original order, one per line.
 - `@code { }` and `@section X { }` keep the brace on the same line; `@if`, `@foreach` and friends put braces on their own lines.
 - `do { } while (x);` is formatted like `@if`: braces on their own lines, and `while (...)` stays on the closing brace's line (`} while (x);`). A `;` is kept only if it was there.
 - `@switch` bodies are formatted like other code blocks: `case`/`default` labels one level in (one per line), the code under each label one level further in. Label text is kept as written, except that continuation lines of a multi-line label (`case Foo f` / `when f.X > 0:`) are trimmed and indented one level deeper than the label.
-- `<pre>`, `<textarea>`, `<script>` and `<style>` contents, comments, and C# that CSharpier cannot format are left exactly as written.
-- HTML optional end tags are understood: `<li>`, `<option>`, `<p>`, `<dt>`/`<dd>`, `<tr>`/`<td>`/`<th>` and table
-  sections without end tags are closed where HTML closes them, so a list of `<li>` items without `</li>` keeps all
-  items at the same indent. Missing end tags are never added.
+- `<pre>`, `<listing>`, `<xmp>`, `<plaintext>`, `<textarea>`, `<script>` and `<style>` contents, comments, and C# that
+  CSharpier cannot format are left exactly as written.
+- HTML optional end tags are understood: `<li>`, `<option>`, `<optgroup>`, `<p>`, `<dt>`/`<dd>`, `<tr>`/`<td>`/`<th>`
+  and table sections without end tags are closed where HTML closes them, so a list of `<li>` items without `</li>`
+  keeps all items at the same indent. Missing end tags are never added.
 - Brace-less control flow inside code blocks (`@{ if (x) return; }`, `if (a) b(); else c();`) is formatted as plain C#.
 - A file without a final newline keeps it that way (Razor renders a trailing newline); otherwise files end with exactly one newline.
   Razor renders whitespace at the edges of a file, so a file that starts with a blank line keeps one newline at its
@@ -252,7 +259,7 @@ has, so one setting can serve both tools.
 - In `.cshtml` files an `@`-name at an attribute position followed by spaced `=` (`<div @(x) = "y">`, `<div @name = "z">`)
   is kept exactly as written: Razor writes the expression and treats ` = "y"` as markup. Control flow at an attribute
   position (`<input @if (x) { <text>checked</text> } />`) is kept exactly as written as well; if it writes a `>` or is
-  glued to an attribute on the next line, the whole start tag and the whitespace at the edges of the content are kept.
+  glued to an attribute on the next line, the whole start tag and the element's content are kept exactly as written.
 
 ## Whitespace
 
@@ -338,11 +345,11 @@ golden sample is formatted and both versions are compiled; the generated code mu
 in `src/Razorpier.Verification`, which the CLI's compile check (`--verify-compile`) uses too. C# is compared token
 by token (whitespace and comments aside), and markup text is compared after normalising only what HTML renders the same:
 
-- whitespace runs in text collapse to one space, except in `pre`/`textarea`/`script`/`style` (including across the
-  Razor expressions inside them, and tag helper elements of those names; a self-closing `<script />` opens such an
-  element too, because HTML ignores the slash there) and after a `<plaintext>` start tag (to the end of the file), in the content of an `<option>` (in
-  `.cshtml` files an `OptionTagHelper` without a `value` attribute matches that text against the selected values) and inside quoted
-  attribute values, which are compared exactly;
+- whitespace runs in text collapse to one space, except in `pre`/`listing`/`xmp`/`textarea`/`script`/`style` (including
+  across the Razor expressions inside them, and tag helper elements of those names; a self-closing `<script />` opens
+  such an element too, because HTML ignores the slash there) and after a `<plaintext>` start tag (to the end of the
+  file), in the content of an `<option>` (in `.cshtml` files an `OptionTagHelper` without a `value` attribute matches
+  that text against the selected values) and inside quoted attribute values, which are compared exactly;
 - spacing next to default-display block tags (`div`, `p`, `li`, ...) is ignored, also next to a start tag that an
   attribute with Razor code splits across markup chunks (`<div class="@x">`), and around and at the edges of the
   content of a block tag helper element whose tag helpers are known to write nothing visible there (`<form>` with
@@ -431,14 +438,12 @@ directory after two warm-up passes and reports files per second, MB per second a
 over the passes; `--summary` appends the report as Markdown). On a desktop machine the real-app corpora below run at
 between about 300 and 1,800 files per second (0.5 to 3 MB per second), and no file takes more than 20 ms.
 
-CI runs in two weights: `.github/workflows/ci.yml` (pull requests) is exactly `./verify.ps1`
-- format gate, Release build, unit tests - while `.github/workflows/ci-full.yml` (pushes to
-`main`, `release/**` and `hotfix/**`, manual dispatch) builds and runs both suites on Linux
-and Windows, runs the MSBuild package end-to-end script `tests/msbuild/verify.ps1` on Windows,
-and runs the corpus check on
-the Razor files of eShopOnWeb, OrchardCore, MudBlazor, eShop and nopCommerce at pinned
-commits, and on fresh `dotnet new blazor`, `mvc` and `webapp` projects (also formatted and
-checked through the CLI). Each corpus job also adds a throughput report to the job summary; it
-never fails the build, because timings on shared runners are too noisy. To move a corpus to a
+CI runs in two weights: `.github/workflows/ci.yml` (pull requests and manual dispatch) is exactly `./verify.ps1`
+(format gate, Release build, unit tests), while `.github/workflows/ci-full.yml` (pushes to `main`, `release/**` and
+`hotfix/**`, manual dispatch) builds and runs both suites on Linux and Windows, runs the MSBuild package end-to-end
+script `tests/msbuild/verify.ps1` on Windows, and runs the corpus check on the Razor files of eShopOnWeb, OrchardCore,
+MudBlazor, eShop and nopCommerce at pinned commits, and on fresh `dotnet new blazor`, `mvc` and `webapp` projects (also
+formatted and checked through the CLI). Each corpus job also adds a throughput report to the job summary; it never
+fails the build, because timings on shared runners are too noisy. To move a corpus to a
 newer commit, change its `ref` in the workflow. Contributors should read
 [CONTRIBUTING.md](CONTRIBUTING.md) first.

@@ -29,7 +29,6 @@ tests/Razorpier.Oracle.Tests/ oracle tier: formatted output must compile to equi
 tests/msbuild/                end-to-end script for the MSBuild package
 bench/Razorpier.Benchmarks/   BenchmarkDotNet suite + corpus throughput reporter
 editors/vscode/               VS Code extension (drives the CLI through --stdin-path)
-docs/                         design plans and specs
 ```
 
 ## Setup
@@ -81,7 +80,7 @@ keep all of them green; golden samples and upstream expectations are not editabl
 
 OneFlow branching (`.github/workflows/`): `main` is the only eternal branch. Work
 happens on short-lived `feature/<name>`, `fix/<name>`, `release/<version>` and
-`hotfix/<version>` branches; every release is a tag. `ci.yml` (pull requests)
+`hotfix/<version>` branches; every release is a tag. `ci.yml` (pull requests and manual dispatch)
 equals `./verify.ps1`. `ci-full.yml` (main, `release/**` and `hotfix/**` pushes,
 manual dispatch) runs both suites on Linux and Windows, the MSBuild end-to-end, the
 VS Code tests and the corpora. Feature-branch pushes trigger nothing here. Tag
@@ -159,7 +158,8 @@ the released commit, and `main` remains the only long-lived branch.
 The CHANGELOG is hand-written (Keep a Changelog): each `## [x.y.z]` section is the release's
 announcement draft - write it the way the release should read, including migration notes for
 breaking changes. Breaking changes before 1.0 ship freely, each flagged and small, with a
-plain-language note (`release.ps1` refuses an empty `[Unreleased]` section when starting).
+plain-language note (`release.ps1` refuses an empty `[Unreleased]` section when starting,
+unless it can carry the previous preview's notes forward).
 
 ## Pull requests
 
