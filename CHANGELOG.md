@@ -8,6 +8,8 @@ migration note in its section.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Changed
 
 - Markup templates inside `@{ }`, control-flow and `@switch` bodies are formatted like templates in
