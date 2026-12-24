@@ -311,14 +311,14 @@ written, even when Razorpier cannot parse it. To skip files without touching the
 - Tags that follow Razor's component naming conventions are treated as components. The exact rule: a tag is a
   component when it starts with an upper-case letter and contains a lower-case letter, or contains a `.`; all-caps
   names such as `<DIV>` are treated as HTML.
-- Markup templates inside `@code`/`@functions` (`RenderFragment F => @<p>...</p>;`) are formatted like markup where
-  CSharpier puts them: the element follows the markup rules (attributes on one line, or one per line one level in;
-  children one level in), and its lines after the first are indented from the line the template starts on, not from
-  the `@`. The whitespace after a template (Razor renders it) is kept as written. A template whose line is not indented
-  in whole levels, or whose formatted markup the verifier would reject, is kept as written, with the lines inside its
-  start tag moved along when the template moves. If a template cannot be delimited exactly (for example a missing end
-  tag), the whole block is printed as written.
-- A start tag Razorpier cannot parse (for example stray quotes such as `<p class="x""y">`, or, in `.razor` files, a Razor code block at an attribute position such as `<input @if (x) { <text>checked</text> } />`) is reported as `RZP0001` and the file is left unchanged. In `.cshtml` files control flow at an attribute position is supported and kept exactly as written. When it writes a
+- Markup templates inside `@code`/`@functions`, `@{ }`, control-flow and `@switch` bodies (`RenderFragment F => @<p>...</p>;`)
+  are formatted like markup where CSharpier puts them: the element follows the markup rules (attributes on one line, or one
+  per line one level in; children one level in), and its lines after the first are indented from the line the template
+  starts on, not from the `@`. The whitespace after a template (Razor renders it) is kept as written. A template whose
+  line is not indented in whole levels, or whose formatted markup the verifier would reject, is kept as written, with the
+  lines inside its start tag moved along when the template moves. If a template cannot be delimited exactly (for example
+  a missing end tag), the whole block is printed as written.
+- A start tag Razorpier cannot parse (for example stray quotes such as `<p class="x""y">`, or, in `.razor` files, a Razor code block at an attribute position such as `<input @if (x) { <text>checked</text> } />`) is reported as `RZP0001` and the file is left unchanged. Razor components treat control flow text inside a start tag as literal markup, not as a conditional attribute; only `.cshtml` views interpret it that way, and there it is supported and kept exactly as written. When it writes a
   `>`, which ends the start tag early, or is followed by an attribute at the start of
   the next line (Razor swallows the line ending, gluing the two), the whole start tag and the element's content are
   kept exactly as written. It is still `RZP0001` when the control flow leaves a quote open (the rest of the file could

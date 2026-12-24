@@ -162,7 +162,7 @@ internal sealed partial class RazorPrinter
     private Doc PrintCSharpStatements(int start, int end)
     {
         var code = _source[start..end];
-        var lines = _csharp.FormatStatements(code, _depth);
+        var lines = _csharp.FormatStatementsWithTemplates(code, _depth, FormatTemplate);
         return lines is null ? D.Text(code) : Lines(lines);
     }
 
@@ -258,5 +258,5 @@ internal sealed partial class RazorPrinter
         _source.AsSpan(start, end - start).Count('\n') >= 2;
 
     private static Doc Lines(IReadOnlyList<string> lines) =>
-        D.Join(D.HardLine, lines.Select(line => (Doc)line));
+        D.Join(D.HardLine, lines.Select(line => D.Text(line)));
 }

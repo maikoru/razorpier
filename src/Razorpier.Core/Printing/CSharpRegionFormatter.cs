@@ -41,6 +41,16 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
         );
 
     /// <summary>
+    /// Formats C# statements that may contain Razor markup templates; see <see cref="FormatMembersWithTemplates"/>.
+    /// Used for <c>@{ }</c> and control-flow bodies.
+    /// </summary>
+    public IReadOnlyList<string>? FormatStatementsWithTemplates(
+        string code,
+        int depth,
+        TemplateFormatter? formatTemplate = null
+    ) => FormatWithTemplates(code, depth, (text, d) => FormatStatements(text, d), formatTemplate);
+
+    /// <summary>
     /// Formats class members that may contain Razor markup templates (<c>@&lt;p&gt;...&lt;/p&gt;</c>), which CSharpier
     /// cannot parse: each template is replaced by a placeholder identifier as wide as its first line, the code is
     /// formatted, and the template is put back. With <paramref name="formatTemplate"/>, each template is formatted as
@@ -54,6 +64,13 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
         string code,
         int depth,
         TemplateFormatter? formatTemplate = null
+    ) => FormatWithTemplates(code, depth, FormatMembers, formatTemplate);
+
+    private IReadOnlyList<string>? FormatWithTemplates(
+        string code,
+        int depth,
+        Func<string, int, IReadOnlyList<string>?> format,
+        TemplateFormatter? formatTemplate
     )
     {
         var templates = CodeTemplates.Find(code);
@@ -64,7 +81,7 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
 
         if (templates.Count == 0)
         {
-            return FormatMembers(code, depth);
+            return format(code, depth);
         }
 
         var original = templates.Select(t => FirstLineWidth(code[t.Start..t.End])).ToArray();
@@ -76,7 +93,8 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 if (
-                    PlaceTemplates(code, depth, templates, widths, formatTemplate) is not { } placed
+                    PlaceTemplates(code, depth, templates, widths, format, formatTemplate)
+                    is not { } placed
                 )
                 {
                     break;
@@ -91,7 +109,14 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
             }
         }
 
-        return PlaceTemplates(code, depth, templates, original, formatTemplate: null)?.Lines;
+        return PlaceTemplates(
+            code,
+            depth,
+            templates,
+            original,
+            format,
+            formatTemplate: null
+        )?.Lines;
     }
 
     private static int FirstLineWidth(string text) => text.Split('\n')[0].TrimEnd().Length;
@@ -105,6 +130,7 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
         int depth,
         IReadOnlyList<(int Start, int End)> templates,
         int[] widths,
+        Func<string, int, IReadOnlyList<string>?> format,
         TemplateFormatter? formatTemplate
     )
     {
@@ -126,10 +152,10 @@ internal sealed class CSharpRegionFormatter(RazorFormatterOptions options)
         }
 
         replaced.Append(code, position, code.Length - position);
-        var lines = FormatMembers(replaced.ToString(), depth);
+        var lines = format(replaced.ToString(), depth);
         if (
             lines is null
-            || FormatMembers(string.Join("\n", lines), depth) is not { } again
+            || format(string.Join("\n", lines), depth) is not { } again
             || !again.SequenceEqual(lines, StringComparer.Ordinal)
         )
         {

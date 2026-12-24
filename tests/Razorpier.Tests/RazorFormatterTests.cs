@@ -1056,6 +1056,31 @@ public class RazorFormatterTests
     }
 
     [Test]
+    [Arguments(
+        "@{\n    RenderFragment item = @<button   class=\"flex\"   id=\"go\"><span>a   b</span></button>;\n}\n",
+        "@{\n    RenderFragment item = @<button class=\"flex\" id=\"go\"><span>a b</span></button>;\n}\n"
+    )]
+    [Arguments(
+        "@if (ok)\n{\n    RenderFragment item = @<button   class=\"flex\"   id=\"go\">x</button>;\n}\n",
+        "@if (ok)\n{\n    RenderFragment item = @<button class=\"flex\" id=\"go\">x</button>;\n}\n"
+    )]
+    [Arguments(
+        "@switch (n)\n{\n    case 1:\n        RenderFragment item = @<span   class=\"a\">x</span>;\n        break;\n}\n",
+        "@switch (n)\n{\n    case 1:\n        RenderFragment item = @<span class=\"a\">x</span>;\n        break;\n}\n"
+    )]
+    public async Task Markup_templates_in_statement_bodies_are_formatted(
+        string input,
+        string expected
+    )
+    {
+        var result = RazorFormatter.Format(input);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Code).IsEqualTo(expected);
+        var second = RazorFormatter.Format(result.Code);
+        await Assert.That(second.Code).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task With_default_options_element_bind_is_formatted()
     {
         var result = RazorFormatter.Format("<input @bind=\"Items[i+1]\" />\n");
