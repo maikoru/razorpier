@@ -15,6 +15,8 @@ migration note in its section.
   put back verbatim when the verifier or placeholder rules cannot prove equivalence.
 - Implicit expressions (`@Foo(a, b)`) now break across lines at CSharpier's line breaks when balanced delimiters keep
   Razor scanning the same expression; forms that would end at a top-level newline stay on one line.
+- Nesting up to 4096 levels is formatted; files beyond 128 levels run on a dedicated large-stack worker instead of the
+  old fixed 256-level parser limit. Deeper files still fail with `RZP0001` and remain unchanged.
 - Clarified the `.razor` attribute-position control-flow limitation: Razor components treat that text as literal
   markup rather than conditional attributes, so such ambiguous start tags remain `RZP0001` and the file is left
   unchanged.

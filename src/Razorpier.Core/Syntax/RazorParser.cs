@@ -5,17 +5,27 @@ internal sealed partial class RazorParser
     private readonly string _s;
     private readonly bool _isView;
     private readonly List<string> _openElements = [];
+    private readonly int _maxNesting;
     private int _pos;
 
-    private RazorParser(string source, RazorFileKind kind = RazorFileKind.Component)
+    private RazorParser(
+        string source,
+        RazorFileKind kind = RazorFileKind.Component,
+        int maxNesting = int.MaxValue
+    )
     {
         _s = source;
         _isView = kind == RazorFileKind.View;
+        _maxNesting = maxNesting;
     }
 
-    public static RazorDocument Parse(string source, RazorFileKind kind = RazorFileKind.Component)
+    public static RazorDocument Parse(
+        string source,
+        RazorFileKind kind = RazorFileKind.Component,
+        int maxNesting = int.MaxValue
+    )
     {
-        var parser = new RazorParser(source, kind);
+        var parser = new RazorParser(source, kind, maxNesting);
         var children = parser.ParseContent(elementName: null, stopAtBrace: false);
         return new RazorDocument(source, children, kind);
     }
@@ -476,14 +486,21 @@ internal sealed partial class RazorParser
         };
     }
 
-    private const int MaxNesting = 256;
     private int _nesting;
 
     private void EnterNesting(int index)
     {
-        if (++_nesting > MaxNesting)
+        _nesting++;
+        // The parser recurses through elements, code blocks and control flow. Bound that recursion
+        // by the actual runtime stack (or a caller's lower preflight limit) instead of an arbitrary
+        // syntax depth, leaving enough headroom for the current call to throw normally.
+        if (
+            _nesting > _maxNesting
+            || !System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack()
+        )
         {
-            throw Error(index, "Nesting too deep.");
+            _nesting--;
+            throw RazorParseException.NestingAt(_s, index);
         }
     }
 

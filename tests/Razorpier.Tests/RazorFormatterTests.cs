@@ -661,23 +661,34 @@ public class RazorFormatterTests
     }
 
     [Test]
-    public async Task Formats_nesting_up_to_the_limit()
+    public async Task Formats_nesting_beyond_the_old_limit()
     {
         var code =
-            string.Concat(Enumerable.Repeat("<div><span>", 128))
+            string.Concat(Enumerable.Repeat("<div><span>", 256))
             + "x"
-            + string.Concat(Enumerable.Repeat("</span></div>", 128))
+            + string.Concat(Enumerable.Repeat("</span></div>", 256))
             + "\n";
         var result = RazorFormatter.Format(code);
         await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Code).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task Formats_deep_code_nesting_beyond_the_old_limit()
+    {
+        var code =
+            string.Concat(Enumerable.Repeat("@if (a) {", 300)) + "x" + new string('}', 300) + "\n";
+        var result = RazorFormatter.Format(code);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Code).Contains("@if (a)\n{");
     }
 
     [Test]
     public async Task Reports_too_deep_nesting_as_error()
     {
         var code =
-            string.Concat(Enumerable.Repeat("<div>", 1000))
-            + string.Concat(Enumerable.Repeat("</div>", 1000));
+            string.Concat(Enumerable.Repeat("<div>", 5000))
+            + string.Concat(Enumerable.Repeat("</div>", 5000));
         var result = RazorFormatter.Format(code);
         await Assert.That(result.Code).IsEqualTo(code);
         await Assert.That(result.Errors.Single().Message).Contains("Nesting too deep");

@@ -281,7 +281,7 @@ public class MarkupParserTests
     [Test]
     public async Task Deep_nesting_is_rejected()
     {
-        var source = string.Concat(Enumerable.Repeat("<span>", 300));
+        var source = string.Concat(Enumerable.Repeat("<span>", 5000));
         await Assert
             .That(() => RazorParser.Parse(source))
             .Throws<RazorParseException>()
@@ -291,7 +291,7 @@ public class MarkupParserTests
     [Test]
     public async Task Deep_code_nesting_is_rejected()
     {
-        var source = string.Concat(Enumerable.Repeat("@if (a) {", 300)) + new string('}', 300);
+        var source = string.Concat(Enumerable.Repeat("@if (a) {", 5000)) + new string('}', 5000);
         await Assert
             .That(() => RazorParser.Parse(source))
             .Throws<RazorParseException>()
@@ -366,7 +366,7 @@ public class MarkupParserTests
             typeof(RazorParser),
             Private,
             null,
-            [source, Razorpier.Core.RazorFileKind.View],
+            [source, Razorpier.Core.RazorFileKind.View, int.MaxValue],
             null
         )!;
         var attribute = typeof(RazorParser)

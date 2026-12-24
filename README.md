@@ -307,7 +307,8 @@ written, even when Razorpier cannot parse it. To skip files without touching the
 - Component parameters without `@` are not reformatted, and expressions containing a
   multi-line token (such as a verbatim string spanning lines) are kept as written (see [Compatibility](#compatibility)).
 - `@if` and friends in markup must use braces (Razor requires them there too); brace-less forms are supported inside code blocks only.
-- Nesting deeper than 256 levels of elements or code blocks is reported as an error and the file is left unchanged.
+- Nesting up to 4096 levels of elements or code blocks is formatted; beyond that the file is reported as an error and
+  left unchanged. Files deeper than 128 levels run on a dedicated large-stack worker.
 - Tags that follow Razor's component naming conventions are treated as components. The exact rule: a tag is a
   component when it starts with an upper-case letter and contains a lower-case letter, or contains a `.`; all-caps
   names such as `<DIV>` are treated as HTML.

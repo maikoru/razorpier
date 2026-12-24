@@ -45,8 +45,8 @@ dotnet build $work -p:ContinuousIntegrationBuild=true
 if ($LASTEXITCODE -ne 0) { throw "Expected the CI (check) build to pass once formatted" }
 
 # Formatter errors: warnings in a local format build, errors in a CI check build.
-# Razor compiles this file, but it nests deeper than Razorpier accepts (RZP0001).
-[IO.File]::WriteAllText("$work/Broken.razor", ("<span>" * 300) + "x" + ("</span>" * 300) + "`n")
+# Razor compiles this file, but Razorpier rejects control flow at an attribute position in a component (RZP0001).
+[IO.File]::WriteAllText("$work/Broken.razor", "<input @if (true) { <text>checked</text> } />`n")
 $output = dotnet build $work --no-incremental | Out-String
 Write-Host $output
 if ($LASTEXITCODE -ne 0) { throw "Expected the local (format) build to succeed despite a file Razorpier cannot format" }

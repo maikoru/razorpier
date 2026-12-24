@@ -93,10 +93,91 @@ public static class RazorFormatter
         var lineEnding = options.ResolveLineEnding(code);
         var normalized = code.Replace("\r\n", "\n");
 
+        try
+        {
+            return FormatNormalized(
+                code,
+                normalized,
+                options,
+                kind,
+                postProcess,
+                lineEnding,
+                PreflightNesting
+            );
+        }
+        catch (RazorParseException exception) when (exception.IsNestingLimit)
+        {
+            return OnLargeStack(() =>
+                FormatNormalized(
+                    code,
+                    normalized,
+                    options,
+                    kind,
+                    postProcess,
+                    lineEnding,
+                    DeepNestingLimit
+                )
+            );
+        }
+    }
+
+    // A normal caller's stack comfortably reaches far below this depth. Files that go past it
+    // retry on a dedicated worker with a large stack instead of imposing a 256-level syntax limit.
+    private const int PreflightNesting = 128;
+    private const int DeepNestingLimit = 4096;
+    private const int LargeStackBytes = 32 * 1024 * 1024;
+
+    private static RazorFormatterResult OnLargeStack(Func<RazorFormatterResult> format)
+    {
+        RazorFormatterResult? result = null;
+        Exception? failure = null;
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    result = format();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            },
+            LargeStackBytes
+        )
+        {
+            IsBackground = true,
+            Name = "Razorpier deep nesting",
+        };
+        thread.Start();
+        thread.Join();
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
+        return result!;
+    }
+
+    private static RazorFormatterResult FormatNormalized(
+        string code,
+        string normalized,
+        RazorFormatterOptions options,
+        RazorFileKind kind,
+        Func<string, string>? postProcess,
+        string lineEnding,
+        int maxNesting
+    )
+    {
         RazorDocument document;
         try
         {
-            document = RazorParser.Parse(normalized, kind);
+            document = RazorParser.Parse(normalized, kind, maxNesting);
+        }
+        catch (RazorParseException exception)
+            when (exception.IsNestingLimit && maxNesting == PreflightNesting)
+        {
+            throw;
         }
         catch (RazorParseException exception)
         {
@@ -130,7 +211,7 @@ public static class RazorFormatter
         RazorDocument reparsed;
         try
         {
-            reparsed = RazorParser.Parse(output, kind);
+            reparsed = RazorParser.Parse(output, kind, maxNesting);
         }
         catch (RazorParseException exception)
         {
