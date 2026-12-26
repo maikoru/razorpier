@@ -2,6 +2,8 @@ namespace Razorpier.Core.Syntax;
 
 internal sealed partial class RazorParser
 {
+    internal const int DefaultMaxNesting = 4096;
+
     private readonly string _s;
     private readonly bool _isView;
     private readonly List<string> _openElements = [];
@@ -11,7 +13,7 @@ internal sealed partial class RazorParser
     private RazorParser(
         string source,
         RazorFileKind kind = RazorFileKind.Component,
-        int maxNesting = int.MaxValue
+        int maxNesting = DefaultMaxNesting
     )
     {
         _s = source;
@@ -22,7 +24,7 @@ internal sealed partial class RazorParser
     public static RazorDocument Parse(
         string source,
         RazorFileKind kind = RazorFileKind.Component,
-        int maxNesting = int.MaxValue
+        int maxNesting = DefaultMaxNesting
     )
     {
         var parser = new RazorParser(source, kind, maxNesting);
@@ -492,8 +494,8 @@ internal sealed partial class RazorParser
     {
         _nesting++;
         // The parser recurses through elements, code blocks and control flow. Bound that recursion
-        // by the actual runtime stack (or a caller's lower preflight limit) instead of an arbitrary
-        // syntax depth, leaving enough headroom for the current call to throw normally.
+        // by the caller's limit (a low preflight limit or the default deep limit) and the actual
+        // runtime stack, leaving enough headroom for the current call to throw normally.
         if (
             _nesting > _maxNesting
             || !System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack()

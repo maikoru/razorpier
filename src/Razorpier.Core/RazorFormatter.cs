@@ -124,7 +124,7 @@ public static class RazorFormatter
     // A normal caller's stack comfortably reaches far below this depth. Files that go past it
     // retry on a dedicated worker with a large stack instead of imposing a 256-level syntax limit.
     private const int PreflightNesting = 128;
-    private const int DeepNestingLimit = 4096;
+    private const int DeepNestingLimit = RazorParser.DefaultMaxNesting;
     private const int LargeStackBytes = 32 * 1024 * 1024;
 
     private static RazorFormatterResult OnLargeStack(Func<RazorFormatterResult> format)
