@@ -122,6 +122,9 @@ public class FormatRunnerTests
     private static FormatRequest Check(string path) =>
         new([path], Check: true, ConfigPath: null, StdinPath: null);
 
+    private static FormatRequest Diff(string path) =>
+        new([path], Check: false, ConfigPath: null, StdinPath: null, Diff: true);
+
     [Test]
     public async Task Format_rewrites_unformatted_files()
     {
@@ -164,6 +167,32 @@ public class FormatRunnerTests
         var (exitCode, stdout, _) = await Run(Check(dir.Path));
         await Assert.That(exitCode).IsEqualTo(0);
         await Assert.That(stdout).Contains("Checked 2 files");
+    }
+
+    [Test]
+    public async Task Diff_prints_unified_diff_without_changing_files()
+    {
+        using var dir = new TempDirectory();
+        dir.Write("a.razor", Unformatted);
+        var file = Path.Combine(dir.Path, "a.razor");
+        var (exitCode, stdout, stderr) = await Run(Diff(dir.Path));
+        await Assert.That(exitCode).IsEqualTo(1);
+        await Assert.That(stderr).IsEmpty();
+        await Assert.That(stdout).Contains($"--- {file}\n+++ {file}\n@@ -1,1 +1,1 @@");
+        await Assert.That(stdout).Contains("-<div   class=\"x\"  >hi</div>");
+        await Assert.That(stdout).Contains("+<div class=\"x\">hi</div>");
+        await Assert.That(dir.Read("a.razor")).IsEqualTo(Unformatted);
+    }
+
+    [Test]
+    public async Task Diff_is_empty_for_formatted_files()
+    {
+        using var dir = new TempDirectory();
+        dir.Write("a.razor", Formatted);
+        var (exitCode, stdout, stderr) = await Run(Diff(dir.Path));
+        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(stdout).IsEmpty();
+        await Assert.That(stderr).IsEmpty();
     }
 
     [Test]

@@ -24,13 +24,15 @@ public enum LogLevel
 /// Check every changed file with the Razor compiler of the installed SDK (<see cref="CompileVerifier"/>), as the
 /// <c>verifyCompile</c> setting does.
 /// </param>
+/// <param name="Diff">Print unified formatting differences instead of writing files.</param>
 internal sealed record FormatRequest(
     IReadOnlyList<string> Paths,
     bool Check,
     string? ConfigPath,
     string? StdinPath,
     bool ErrorsAsWarnings = false,
-    bool VerifyCompile = false
+    bool VerifyCompile = false,
+    bool Diff = false
 );
 
 internal sealed partial class FormatRunner(
@@ -219,6 +221,13 @@ internal sealed partial class FormatRunner(
                     return;
                 }
 
+                if (request.Diff)
+                {
+                    Interlocked.Increment(ref unformatted);
+                    WriteStdout(UnifiedDiff.Format(file, original, result.Code));
+                    return;
+                }
+
                 await WriteAtomicallyAsync(file, result.Code, encoding, token);
                 Interlocked.Increment(ref changed);
             }
@@ -230,12 +239,15 @@ internal sealed partial class FormatRunner(
             }
         });
 
-        Log(
-            LogLevel.Information,
-            request.Check
-                ? $"Checked {files.Count} files in {stopwatch.ElapsedMilliseconds}ms."
-                : $"Formatted {changed} of {files.Count} files in {stopwatch.ElapsedMilliseconds}ms."
-        );
+        if (!request.Diff)
+        {
+            Log(
+                LogLevel.Information,
+                request.Check
+                    ? $"Checked {files.Count} files in {stopwatch.ElapsedMilliseconds}ms."
+                    : $"Formatted {changed} of {files.Count} files in {stopwatch.ElapsedMilliseconds}ms."
+            );
+        }
 
         return unformatted > 0 || (failed > 0 && !_errorsAsWarnings) ? 1 : 0;
     }
@@ -355,6 +367,19 @@ internal sealed partial class FormatRunner(
         lock (_outputLock)
         {
             (level <= LogLevel.Warning ? stderr : _stdoutLog).WriteLine(message);
+        }
+    }
+
+    private void WriteStdout(string text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        lock (_outputLock)
+        {
+            _stdoutLog.Write(text);
         }
     }
 

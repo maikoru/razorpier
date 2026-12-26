@@ -78,11 +78,12 @@ are left unchanged and reported with `RZP0001`, so an unsupported file costs you
 dotnet tool install --global Razorpier.Cli
 razorpier format .            # format files in place
 razorpier check .             # exit code 1 if any file failed or is not formatted
+razorpier diff .              # print unified differences; exit code 1 if any file is not formatted
 ```
 
-`format` rewrites files; `check` only verifies and never writes. When `check` finds an unformatted file, it reports
+`format` rewrites files; `check` and `diff` never write. When `check` finds an unformatted file, it reports
 `RZP0002` and prints up to 10 changed lines, each with its old or new line number (`-` old, `+` new); if more
-differences exist, it says so.
+differences exist, it says so. `diff` prints a unified diff to stdout and exits 1 if any file is not formatted.
 
 `razorpier serve` runs a line-delimited JSON formatter server on stdin/stdout for editor integrations. Each line is
 `{"id":1,"path":"Pages/Index.razor","text":"..."}`; the response is `{"id":1,"ok":true,"text":"..."}` or

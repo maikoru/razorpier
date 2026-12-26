@@ -7,10 +7,18 @@ root.Subcommands.Add(CreateCommand("format", "Format files in place.", check: fa
 root.Subcommands.Add(
     CreateCommand("check", "Check that files are formatted without changing them.", check: true)
 );
+root.Subcommands.Add(
+    CreateCommand(
+        "diff",
+        "Print unified formatting differences without changing files.",
+        check: false,
+        diff: true
+    )
+);
 root.Subcommands.Add(CreateServeCommand());
 return await root.Parse(args).InvokeAsync();
 
-static Command CreateCommand(string name, string description, bool check)
+static Command CreateCommand(string name, string description, bool check, bool diff = false)
 {
     var paths = new Argument<string[]>("paths")
     {
@@ -48,7 +56,7 @@ static Command CreateCommand(string name, string description, bool check)
     command.Options.Add(logLevel);
     command.Options.Add(errorsAsWarnings);
     command.Options.Add(verifyCompile);
-    if (!check)
+    if (!check && !diff)
     {
         command.Options.Add(stdinPath);
     }
@@ -70,9 +78,10 @@ static Command CreateCommand(string name, string description, bool check)
                 parseResult.GetValue(paths) ?? [],
                 check,
                 parseResult.GetValue(configPath),
-                check ? null : parseResult.GetValue(stdinPath),
+                check || diff ? null : parseResult.GetValue(stdinPath),
                 parseResult.GetValue(errorsAsWarnings),
-                parseResult.GetValue(verifyCompile)
+                parseResult.GetValue(verifyCompile),
+                diff
             );
             return await runner.RunAsync(request, cancellationToken);
         }

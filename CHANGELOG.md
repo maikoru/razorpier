@@ -12,6 +12,7 @@ migration note in its section.
 
 - `razorpier serve` runs a line-delimited JSON formatter server on stdin/stdout for editor integrations, with the same
   configuration and verification options as the command line.
+- `razorpier diff` prints unified diffs to stdout, exits 1 when files need formatting, and never writes files.
 - `check` now prints a compact diff after `RZP0002`: up to 10 changed lines with old and new line numbers, plus a note
   when more differences are omitted.
 
