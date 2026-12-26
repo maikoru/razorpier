@@ -58,6 +58,26 @@ function Ok($msg)     { Write-Host $msg -ForegroundColor Green }
 function Die($msg)    { Write-Host "Error: $msg" -ForegroundColor Red; exit 1 }
 
 function Test-SemVer($text) { $text -match '^\d+\.\d+\.\d+(-preview\.\d+)?$' }
+function ConvertTo-SemVerTag($tag) {
+    if ($tag -notmatch '^v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$') { return $null }
+    $preview = if ($Matches[4]) { [int]$Matches[4] } else { [int]::MaxValue }
+    return [pscustomobject]@{
+        Tag = $tag
+        Major = [int]$Matches[1]
+        Minor = [int]$Matches[2]
+        Patch = [int]$Matches[3]
+        Preview = $preview
+    }
+}
+function Get-LatestTag {
+    $versions = @(
+        git tag --list 'v*' |
+            ForEach-Object { ConvertTo-SemVerTag $_ } |
+            Where-Object { $null -ne $_ }
+    )
+    if ($versions.Count -eq 0) { return $null }
+    return ($versions | Sort-Object Major, Minor, Patch, Preview -Descending | Select-Object -First 1).Tag
+}
 function Test-VersionHeading($v) {
     $escaped = [regex]::Escape($v)
     return [bool](Get-Content CHANGELOG.md | Where-Object { $_ -match "^## \[$escaped\]" } | Select-Object -First 1)
@@ -207,7 +227,7 @@ if ($mode -eq 'Start') {
         }
     }
 
-    $lastTag = (git tag --list 'v*' --sort=-v:refname | Select-Object -First 1)
+    $lastTag = Get-LatestTag
     if ($Version) {
         $stableNext = $Version
         Info "Explicit -Version given; skipping the conventional-commit bump scan."
