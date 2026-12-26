@@ -144,6 +144,18 @@ public class FormatRunnerTests
     }
 
     [Test]
+    public async Task Check_prints_compact_diff_for_unformatted_files()
+    {
+        using var dir = new TempDirectory();
+        dir.Write("a.razor", Unformatted);
+        var (exitCode, _, stderr) = await Run(Check(dir.Path));
+        var file = Path.Combine(dir.Path, "a.razor");
+        await Assert.That(exitCode).IsEqualTo(1);
+        await Assert.That(stderr).Contains($"  {file}:1: - <div   class=\"x\"  >hi</div>");
+        await Assert.That(stderr).Contains($"  {file}:1: + <div class=\"x\">hi</div>");
+    }
+
+    [Test]
     public async Task Check_passes_for_formatted_files()
     {
         using var dir = new TempDirectory();

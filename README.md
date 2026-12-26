@@ -80,7 +80,9 @@ razorpier format .            # format files in place
 razorpier check .             # exit code 1 if any file failed or is not formatted
 ```
 
-`format` rewrites files; `check` only verifies and never writes.
+`format` rewrites files; `check` only verifies and never writes. When `check` finds an unformatted file, it reports
+`RZP0002` and prints up to 10 changed lines, each with its old or new line number (`-` old, `+` new); if more
+differences exist, it says so.
 
 ### Editor integration (stdin)
 

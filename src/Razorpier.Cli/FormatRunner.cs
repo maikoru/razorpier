@@ -215,6 +215,7 @@ internal sealed partial class FormatRunner(
                 {
                     Interlocked.Increment(ref unformatted);
                     Log(LogLevel.Error, $"{file}: error RZP0002: File is not formatted.");
+                    LogLines(LogLevel.Error, LineDiff.Format(file, original, result.Code));
                     return;
                 }
 
@@ -354,6 +355,23 @@ internal sealed partial class FormatRunner(
         lock (_outputLock)
         {
             (level <= LogLevel.Warning ? stderr : _stdoutLog).WriteLine(message);
+        }
+    }
+
+    private void LogLines(LogLevel level, IReadOnlyList<string> messages)
+    {
+        if (level > logLevel)
+        {
+            return;
+        }
+
+        lock (_outputLock)
+        {
+            var writer = level <= LogLevel.Warning ? stderr : _stdoutLog;
+            foreach (var message in messages)
+            {
+                writer.WriteLine(NewLines().Replace(message, " "));
+            }
         }
     }
 }
