@@ -152,7 +152,10 @@ if ($LASTEXITCODE -ne 0) { Die "Repository has no commits yet." }
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
 if ((git status --porcelain).Length -gt 0) { Die "Working tree is not clean. Commit or stash first." }
 
-$versioned = Select-String -Path Directory.Build.props, src/*/*.csproj -Pattern '<Version>' -SimpleMatch
+if (-not (Test-Path Directory.Build.props)) { Die "Directory.Build.props missing - run from the repository root." }
+$versionTargets = @('Directory.Build.props', 'Directory.Packages.props') + @(Get-ChildItem src, tests, bench -Recurse -Filter *.csproj -ErrorAction SilentlyContinue | ForEach-Object FullName) |
+    Where-Object { Test-Path $_ }
+$versioned = Select-String -Path $versionTargets -Pattern '<Version>' -SimpleMatch
 if ($versioned) {
     Die "Found explicit <Version> properties (versions come from tags only):`n$($versioned | ForEach-Object { "  $($_.Path):$($_.LineNumber)" } | Out-String)"
 }
