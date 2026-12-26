@@ -19,6 +19,12 @@
     "workspaceContains:**/*.cshtml"
   ],
   "main": "./out/src/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Formatting Razor files runs the configured Razorpier CLI command and requires a trusted workspace."
+    }
+  },
   "contributes": {
     "configuration": {
       "title": "Razorpier",
@@ -31,7 +37,8 @@
           "default": [
             "razorpier"
           ],
-          "markdownDescription": "Command that runs the Razorpier CLI, as the program followed by its arguments. Use `[\"dotnet\", \"razorpier\"]` for a local tool from a tool manifest, or an absolute path to the executable."
+          "scope": "machine",
+          "markdownDescription": "Command that runs the Razorpier CLI, as the program followed by its arguments. Use `[\"dotnet\", \"razorpier\"]` for a local tool from a tool manifest, or an absolute path to the executable. Machine-scoped so workspace settings cannot choose an executable."
         },
         "razorpier.timeoutSeconds": {
           "type": "number",

@@ -13,6 +13,11 @@ migration note in its section.
 - `check` now prints a compact diff after `RZP0002`: up to 10 changed lines with old and new line numbers, plus a note
   when more differences are omitted.
 
+### Fixed
+
+- The VS Code extension now requires a trusted workspace and keeps `razorpier.command` machine-scoped, so workspace
+  settings cannot choose the executable used for formatting.
+
 ## [0.1.0] - 2026-12-24
 
 ### Changed

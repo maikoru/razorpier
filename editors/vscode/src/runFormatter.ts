@@ -38,6 +38,7 @@ export function runFormatter(request: FormatRequest): Promise<FormatResult> {
       cwd: request.cwd,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
+      shell: false,
     });
 
     const stdout: Buffer[] = [];

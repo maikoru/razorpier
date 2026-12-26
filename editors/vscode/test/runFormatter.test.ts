@@ -1,4 +1,5 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 import { runFormatter } from "../src/runFormatter";
@@ -32,6 +33,19 @@ test("reports an empty command", async () => {
 test("gives up after the timeout", async () => {
   const result = await runFormatter({ ...base, text: "hang", timeoutMs: 500 });
   assert.deepEqual(result, { ok: false, message: "Razorpier did not finish within 0.5 s." });
+});
+
+test("manifest requires trust and machine-scopes the command setting", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "..", "..", "package.json"), "utf8"),
+  ) as {
+    capabilities?: { untrustedWorkspaces?: { supported?: boolean } };
+    contributes?: {
+      configuration?: { properties?: Record<string, { scope?: string }> };
+    };
+  };
+  assert.equal(manifest.capabilities?.untrustedWorkspaces?.supported, false);
+  assert.equal(manifest.contributes?.configuration?.properties?.["razorpier.command"]?.scope, "machine");
 });
 
 // With RAZORPIER_CLI set to the built CLI executable, run the real thing too.
