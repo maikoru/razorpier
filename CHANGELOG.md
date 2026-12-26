@@ -8,6 +8,8 @@ migration note in its section.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - `razorpier serve` runs a line-delimited JSON formatter server on stdin/stdout for editor integrations, with the same
