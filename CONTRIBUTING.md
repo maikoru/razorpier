@@ -99,10 +99,12 @@ One-time setup, in order:
 
 1. Reserve the package IDs `Razorpier.Core`, `Razorpier.Cli` and `Razorpier.MsBuild` on
    nuget.org (first owner wins).
-2. On each package ID: API Keys → owner → **GitHub OIDC**, bound to `MaiKoru/Razorpier` and
-   the `release.yml` workflow.
+2. On each package ID: create a GitHub OIDC trusted publishing policy bound to
+   `MaiKoru/Razorpier` and the `release.yml` workflow.
 3. In this repo: Settings → Environments → create `release`, add required reviewers so a tag
-   alone cannot publish; set the repository variable `NUGET_ACCOUNT` to the NuGet.org owner.
+   alone cannot publish; set the repository variable `NUGET_ACCOUNT` to the NuGet.org username of the
+   account that created the trusted publishing policy. For this repository that is `tanhtran`, not
+   the package owner display name or organization.
 
 ### Starting a release
 
