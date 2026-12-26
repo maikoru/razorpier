@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { FormatterService } from "./formatterService";
+import { computeTextChanges } from "./minimalEdits";
 
 const selector: vscode.DocumentSelector = [
   { language: "razor" },
@@ -55,6 +56,10 @@ async function format(
     return [];
   }
 
-  const end = document.lineAt(document.lineCount - 1).range.end;
-  return [vscode.TextEdit.replace(new vscode.Range(new vscode.Position(0, 0), end), result.text)];
+  return computeTextChanges(text, result.text).map((change) =>
+    vscode.TextEdit.replace(
+      new vscode.Range(document.positionAt(change.start), document.positionAt(change.end)),
+      change.newText,
+    ),
+  );
 }

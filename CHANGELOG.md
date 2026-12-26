@@ -22,6 +22,8 @@ migration note in its section.
 
 - The VS Code extension now requires a trusted workspace and keeps `razorpier.command` machine-scoped, so workspace
   settings cannot choose the executable used for formatting.
+- The VS Code extension now applies localized text edits for changed line regions instead of replacing the whole
+  buffer, preserving the cursor and selection outside changed regions.
 
 ## [0.1.0] - 2026-12-24
 
