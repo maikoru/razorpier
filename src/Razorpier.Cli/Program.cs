@@ -7,6 +7,7 @@ root.Subcommands.Add(CreateCommand("format", "Format files in place.", check: fa
 root.Subcommands.Add(
     CreateCommand("check", "Check that files are formatted without changing them.", check: true)
 );
+root.Subcommands.Add(CreateServeCommand());
 return await root.Parse(args).InvokeAsync();
 
 static Command CreateCommand(string name, string description, bool check)
@@ -74,6 +75,65 @@ static Command CreateCommand(string name, string description, bool check)
                 parseResult.GetValue(verifyCompile)
             );
             return await runner.RunAsync(request, cancellationToken);
+        }
+    );
+    return command;
+}
+
+static Command CreateServeCommand()
+{
+    var configPath = new Option<string?>("--config-path")
+    {
+        Description = "Use this configuration file instead of searching for one.",
+    };
+    var verifyCompile = new Option<bool>("--verify-compile")
+    {
+        Description =
+            "Also compile each changed file before and after formatting with the Razor compiler of the installed .NET SDK, and leave it unchanged (RZP0007) if the generated code differs.",
+    };
+
+    var command = new Command(
+        "serve",
+        "Run a line-delimited JSON formatter server on stdin and stdout."
+    );
+    command.Options.Add(configPath);
+    command.Options.Add(verifyCompile);
+    command.SetAction(
+        async (parseResult, cancellationToken) =>
+        {
+            using var stdin = Console.OpenStandardInput();
+            using var stdout = Console.OpenStandardOutput();
+            using var reader = new StreamReader(
+                stdin,
+                new UTF8Encoding(false),
+                detectEncodingFromByteOrderMarks: true,
+                bufferSize: 4096,
+                leaveOpen: true
+            );
+            using var writer = new StreamWriter(
+                stdout,
+                new UTF8Encoding(false),
+                bufferSize: 4096,
+                leaveOpen: true
+            )
+            {
+                AutoFlush = true,
+            };
+            using var stderr = new StreamWriter(
+                Console.OpenStandardError(),
+                new UTF8Encoding(false)
+            )
+            {
+                AutoFlush = true,
+            };
+            var server = new FormatterServer(
+                reader,
+                writer,
+                stderr,
+                parseResult.GetValue(configPath),
+                parseResult.GetValue(verifyCompile)
+            );
+            return await server.RunAsync(cancellationToken);
         }
     );
     return command;

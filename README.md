@@ -84,6 +84,10 @@ razorpier check .             # exit code 1 if any file failed or is not formatt
 `RZP0002` and prints up to 10 changed lines, each with its old or new line number (`-` old, `+` new); if more
 differences exist, it says so.
 
+`razorpier serve` runs a line-delimited JSON formatter server on stdin/stdout for editor integrations. Each line is
+`{"id":1,"path":"Pages/Index.razor","text":"..."}`; the response is `{"id":1,"ok":true,"text":"..."}` or
+`{"id":1,"ok":false,"error":"..."}`. It accepts `--config-path` and `--verify-compile`.
+
 ### Editor integration (stdin)
 
 Editors pipe the buffer through `--stdin-path`. The path does not need to exist; it selects the configuration
