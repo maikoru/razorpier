@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { runFormatter } from "./runFormatter";
+import { FormatterService } from "./formatterService";
 
 const selector: vscode.DocumentSelector = [
   { language: "razor" },
@@ -11,17 +11,23 @@ const selector: vscode.DocumentSelector = [
 
 export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("Razorpier");
+  const formatter = new FormatterService();
   context.subscriptions.push(
     output,
+    { dispose: () => formatter.dispose() },
     vscode.languages.registerDocumentFormattingEditProvider(selector, {
-      provideDocumentFormattingEdits: (document) => format(document, output),
+      provideDocumentFormattingEdits: (document) => format(document, output, formatter),
     }),
   );
 }
 
 export function deactivate(): void {}
 
-async function format(document: vscode.TextDocument, output: vscode.OutputChannel): Promise<vscode.TextEdit[]> {
+async function format(
+  document: vscode.TextDocument,
+  output: vscode.OutputChannel,
+  formatter: FormatterService,
+): Promise<vscode.TextEdit[]> {
   const extension = path.extname(document.fileName).toLowerCase();
   if (extension !== ".razor" && extension !== ".cshtml") {
     return []; // Razorpier picks the file kind from the extension
@@ -30,7 +36,8 @@ async function format(document: vscode.TextDocument, output: vscode.OutputChanne
   const configuration = vscode.workspace.getConfiguration("razorpier", document.uri);
   const folder = vscode.workspace.getWorkspaceFolder(document.uri);
   const text = document.getText();
-  const result = await runFormatter({
+  formatter.setUseServer(configuration.get<boolean>("useServer", true));
+  const result = await formatter.format({
     command: configuration.get<string[]>("command", ["razorpier"]),
     filePath: document.fileName,
     text,

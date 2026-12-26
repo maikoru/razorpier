@@ -45,6 +45,11 @@
           "default": 10,
           "minimum": 1,
           "description": "How long to wait for Razorpier before giving up on formatting a file."
+        },
+        "razorpier.useServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep one Razorpier CLI serve process running to avoid startup cost on every format. Falls back to one-shot CLI calls if the server fails."
         }
       }
     }

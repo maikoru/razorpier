@@ -22,6 +22,7 @@ To make Razorpier the formatter for Razor files, add to your settings:
 | --- | --- | --- |
 | `razorpier.command` | `["razorpier"]` | The program and its arguments. Use `["dotnet", "razorpier"]` for a local tool from a tool manifest, or an absolute path to the executable. Machine-scoped, so workspace settings cannot change it. |
 | `razorpier.timeoutSeconds` | `10` | How long to wait for the CLI before giving up. |
+| `razorpier.useServer` | `true` | Keep one `razorpier serve` process running to avoid startup cost per format; falls back to one-shot calls if it fails. |
 
 The extension is disabled in untrusted workspaces because formatting runs the configured CLI command.
 

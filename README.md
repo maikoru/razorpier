@@ -104,8 +104,9 @@ the input cannot be parsed or formatted, the error goes to stderr, the exit code
 unchanged, so an editor can safely replace the buffer with stdout.
 
 **VS Code:** the extension in [`editors/vscode`](editors/vscode/README.md) registers Razorpier as a formatter for
-`.razor` and `.cshtml` files (**Format Document**, format on save) through `--stdin-path`. It requires a trusted
-workspace, and its `razorpier.command` setting is machine-scoped.
+`.razor` and `.cshtml` files (**Format Document**, format on save) through `--stdin-path`. It keeps one `razorpier
+serve` process per session and falls back to one-shot calls if the server fails. It requires a trusted workspace, and
+its `razorpier.command` setting is machine-scoped.
 
 **Rider:** add a File Watcher (Settings > Tools > File Watchers) for each file type Rider uses for `.razor` and
 `.cshtml` files, with program `razorpier`, arguments `format $FilePath$` and working directory `$ProjectFileDir$`.
